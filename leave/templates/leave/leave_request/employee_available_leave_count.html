@@ -1,0 +1,168 @@
+{% load i18n %} {% load static %} {% load horillafilters %}
+{% get_company as theme_obj %}
+<style>
+    .leave-count-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        width: fit-content;
+        max-width: 100%;
+        border-radius: 18px;
+        padding: 6px 12px;
+    }
+    .leave-count-badge img {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+</style>
+<div
+    id="{{hx_target}}"
+    class="d-flex flex-wrap align-items-center gap-2 available-leave-count"
+    style="{% if not available_leave and not leave_type_id %}display:none;{% endif %}"
+>
+    {% if not leave_type_id %}
+        <div id="messageDiv" style="display: none"></div>
+    {% elif not available_leave %}
+        <div
+            id="messageDiv"
+            class="leave-count-badge text-xs font-bold"
+            style="
+                background-color: {{ theme_obj.primary_600|default:'rgba(229, 79, 56, 0.17)' }};
+                border: 2px solid {{ theme_obj.primary_600|default:'hsl(8, 77%, 56%)' }};
+            "
+        >
+            {% trans "Leave type is not assigned for the selected employee." %}
+        </div>
+    {% elif total_leave_days == 0.0 or report.kind == "short" %}
+        <div
+            id="messageDiv"
+            class="leave-count-badge text-xs font-bold"
+            style="
+                background-color: {{ theme_obj.primary_600|default:'rgba(229, 79, 56, 0.17)' }};
+                border: 2px solid {{ theme_obj.primary_600|default:'hsl(8, 77%, 56%)' }};
+                {% if can_see_forecast and report %}cursor: pointer;{% endif %}
+            "
+            {% if can_see_forecast and report %}
+                data-title="{% trans 'Leave Forecast' %}"
+                onclick="showLeaveForecast(this)"
+            {% endif %}
+        >
+            {% trans "Available Leaves" %} : {{ total_leave_days }}
+            {% if can_see_forecast and report %}
+                <img src="{% static 'images/ui/info.png' %}" title="{% trans 'Click To View The Forecast' %}" />
+            {% endif %}
+        </div>
+    {% else %}
+        <div
+            id="messageDiv"
+            class="leave-count-badge text-xs font-bold"
+            style="background-color: #dff0d8; border: 2px solid #3c763d;{% if can_see_forecast and report %} cursor: pointer;{% endif %}"
+            {% if can_see_forecast and report %}
+                data-title="{% trans 'Leave Forecast' %}"
+                onclick="showLeaveForecast(this)"
+            {% endif %}
+        >
+            {% trans "Available Leaves" %} : {% if available_leave.leave_type_id.limit_leave %}{{ total_leave_days }}{% else %}{% trans "No Limit" %}{% endif %}
+            {% if can_see_forecast and report %}
+                <img src="{% static 'images/ui/info.png' %}" title="{% trans 'Click To View The Forecast' %}" />
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if report.kind == "ok_forecast" %}
+        <div
+            id="forecastedRequestWarning"
+            class="leave-count-badge text-xs font-bold"
+            style="width: 100%; white-space: normal; background-color: #fef3c7; border: 2px solid #92400e; color: #92400e;"
+        >
+            {% blocktrans with date=report.reset_on|date:"d M Y" %}Forecasted Request: These Dates Fall After The Reset On {{ date }}, So They Are Counted Against The Balance Of That Cycle. Approving It Brings The Balance Forward To That Reset.{% endblocktrans %}
+        </div>
+    {% endif %}
+    {% if report and can_see_forecast %}
+        <div id="forecastReport" class="leave-forecast" style="display: none">
+            {% include "leave/leave_request/forecast_report.html" %}
+        </div>
+    {% endif %}
+    {% if report and can_see_forecast %}
+        <script>
+            // The forecast of the leave request form, opened from the balance pill in a standard Horilla modal. The table
+            // is rendered (hidden) by the form's balance widget; this copies it into one modal kept on the page body.
+            window.showLeaveForecast = function (trigger) {
+              var source = document.getElementById("forecastReport");
+              if (!source) return;
+              var modal = document.getElementById("forecastModal");
+              if (!modal) {
+                modal = document.createElement("div");
+                modal.className = "oh-modal";
+                modal.id = "forecastModal";
+                modal.setAttribute("role", "dialog");
+                modal.setAttribute("aria-hidden", "true");
+                modal.style.zIndex = 1030;
+                modal.innerHTML =
+                  '<div class="oh-modal__dialog" style="max-width: 720px">' +
+                  '<div class="oh-modal__dialog-header">' +
+                  '<h2 class="oh-modal__dialog-title"></h2>' +
+                  '<button type="button" class="oh-modal__close--custom" aria-label="Close">' +
+                  '<ion-icon name="close-outline"></ion-icon></button></div>' +
+                  '<div class="oh-modal__dialog-body"></div></div>';
+                document.body.appendChild(modal);
+                modal.querySelector("button").addEventListener("click", function () {
+                  modal.classList.remove("oh-modal--show");
+                });
+                modal.addEventListener("click", function (event) {
+                  if (event.target === modal) modal.classList.remove("oh-modal--show");
+                });
+              }
+              modal.querySelector(".oh-modal__dialog-title").textContent = (trigger && trigger.dataset.title) || "";
+              modal.querySelector(".oh-modal__dialog-body").innerHTML =
+                '<div class="leave-forecast leave-forecast--modal">' + source.innerHTML + "</div>";
+              modal.classList.add("oh-modal--show");
+            };
+        </script>
+    {% endif %}
+    {% if pending_requests %}
+        <div
+            id="pendingDiv"
+            class="leave-count-badge text-xs font-bold"
+            style="
+                background-color: {{ theme_obj.primary_600|default:'rgba(229, 79, 56, 0.17)' }};
+                border: 2px solid {{ theme_obj.primary_600|default:'hsl(8, 77%, 56%)' }};
+            "
+        >
+            {% trans "Pending Leaves Requests" %} : {{ pending_requests }}
+        </div>
+    {% endif %}
+    {% if zero_requested_days %}
+        <div
+            id="zeroLeaveDaysWarning"
+            class="leave-count-badge text-xs font-bold"
+            style="
+                width: 100%;
+                background-color: rgba(229, 79, 56, 0.17);
+                border: 2px solid hsl(8, 77%, 56%);
+            "
+        >
+            {% trans "The selected dates result in 0 leave days for this leave type. This request cannot be submitted." %}
+        </div>
+    {% endif %}
+    {% if holiday_names %}
+        <div
+            id="holidayOverlapWarning"
+            class="leave-count-badge text-xs font-bold"
+            style="width: 100%; background-color: #fef3c7; border: 2px solid #92400e; color: #92400e;"
+        >
+            {% blocktrans count counter=holiday_names|length with names=holiday_names|join:", " %}
+                The selected dates include a company holiday: {{ names }}.
+            {% plural %}
+                The selected dates include company holidays: {{ names }}.
+            {% endblocktrans %}
+        </div>
+    {% endif %}
+    <input
+        type="hidden"
+        id="requestedDaysZeroFlag"
+        value="{{ zero_requested_days|yesno:'true,false' }}"
+    />
+</div>

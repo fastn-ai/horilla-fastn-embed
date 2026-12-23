@@ -1,0 +1,119 @@
+# Smoke unit tests for the Horilla unit-test coverage program.
+# Expand UNIT_LABELS as more apps gain real suites.
+
+name: Unit Tests
+
+on:
+  push:
+    branches: [dev/v2.0, "2.0"]
+  pull_request:
+    branches: [dev/v2.0, "2.0"]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    # Production runs PostgreSQL (psycopg2-binary is pinned in
+    # requirements.txt). A SQLite-only suite never exercises the transaction
+    # semantics, JSONField lookups, constraint deferral or migration DDL we
+    # actually ship on, so the backend under test matches the backend deployed.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: horilla_ci
+          POSTGRES_PASSWORD: horilla_ci
+          POSTGRES_DB: horilla_ci
+        ports:
+          - 5432:5432
+        # Without the healthcheck the job can start before Postgres accepts
+        # connections and fail on a race rather than a real defect.
+        options: >-
+          --health-cmd "pg_isready -U horilla_ci -d horilla_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system libraries (Weasy/xhtml2pdf)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
+            libgdk-pixbuf-2.0-0 libffi8 shared-mime-info gettext
+
+      - name: Cache spaCy model wheel
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/horilla-ci
+          key: spacy-model-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            spacy-model-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # Retry on a transient network failure. The spaCy model is fetched from
+          # a GitHub release URL, and a single 504 there used to fail the whole run.
+          for attempt in 1 2 3; do
+            bash .github/scripts/install-requirements.sh && break
+            [ "$attempt" -eq 3 ] && exit 1
+            echo "pip install failed (attempt $attempt of 3), retrying in 20s"
+            sleep 20
+          done
+          pip install 'coverage>=7.0'
+
+      - name: Ensure local_settings stub exists
+        run: |
+          if [ ! -f horilla/settings/local_settings.py ]; then
+            printf '%s\n' '# Ephemeral for CI' > horilla/settings/local_settings.py
+          fi
+
+      # Catches a model change merged without its migration. `migrate` cannot
+      # detect this -- it succeeds against whatever is committed -- and neither
+      # can `manage.py check`, so without this gate the drift ships silently and
+      # only surfaces as a runtime column error on someone else's database.
+      - name: Check for missing migrations
+        env:
+          DJANGO_SETTINGS_MODULE: horilla.settings
+          DEBUG: "True"
+          SECRET_KEY: ci-dev-not-for-production
+          ALLOWED_HOSTS: localhost,127.0.0.1
+          # Takes the env.db() branch in settings/base.py, which avoids the
+          # sqlite-only OPTIONS.timeout that Postgres rejects.
+          DATABASE_URL: postgres://horilla_ci:horilla_ci@localhost:5432/horilla_ci
+        run: python manage.py makemigrations --check --dry-run
+
+      # The .mo files are not committed; the tests that read a translated title need them.
+      - name: Compile translations
+        env:
+          DJANGO_SETTINGS_MODULE: horilla.settings
+          DEBUG: "True"
+          SECRET_KEY: ci-dev-not-for-production
+          ALLOWED_HOSTS: localhost,127.0.0.1
+          DATABASE_URL: postgres://horilla_ci:horilla_ci@localhost:5432/horilla_ci
+        run: python manage.py compilemessages
+
+      - name: Run smoke unit tests with coverage floor
+        env:
+          DJANGO_SETTINGS_MODULE: horilla.settings
+          DEBUG: "True"
+          SECRET_KEY: ci-dev-not-for-production
+          ALLOWED_HOSTS: localhost,127.0.0.1
+          # Takes the env.db() branch in settings/base.py, which avoids the
+          # sqlite-only OPTIONS.timeout that Postgres rejects.
+          DATABASE_URL: postgres://horilla_ci:horilla_ci@localhost:5432/horilla_ci
+        # No COV_FAIL_UNDER override: the Makefile's value is the gate, and
+        # its comment explains why a floor below real coverage is worse than
+        # none. Passing 5 here re-created exactly that.
+        run: make test-cov

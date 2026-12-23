@@ -1,0 +1,40 @@
+{% load i18n %}
+<div class="oh-inner-sidebar-content__header mt-4">
+    <h2 class="oh-inner-sidebar-content__title">{% trans 'Badge ID Prefix' %}</h2>
+</div>
+<form action="{% url 'initial-prefix' %}" method="post"
+  hx-post="{% url 'initial-prefix' %}"
+  hx-swap="none"
+  data-settings-native="true"
+  hx-on-htmx-after-request="setTimeout(reloadMessage, 70);">
+  {% csrf_token %}
+  <div>
+    <div class="row">
+
+      <div class="col-sm-12 col-md-12 col-lg-3">
+        <div class="oh-input-group">
+          <div class="d-flex align-items-center mb-2">
+            <label class="oh-label mb-0" for="{{ prefix_form.badge_id_prefix.id_for_label }}">
+              {% trans "Prefix" %}
+            </label>
+            <span class="oh-info mt-2" title="{% trans 'Set initial Badge ID' %}">
+            </span>
+          </div>
+          {{ prefix_form.badge_id_prefix }}
+          {% if prefix_form.badge_id_prefix.errors %}
+            <div class="text-danger">
+              {{ prefix_form.badge_id_prefix.errors|join:", " }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-flex align-items-end col-sm-12 col-md-12 col-lg-3">
+        <button type="submit" class="oh-btn oh-btn--secondary mt-2 mr-0 oh-btn--w-100-resp">
+          {% trans 'Save Changes' %}
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+<div class="oh-inner-sidebar-content__footer"></div>

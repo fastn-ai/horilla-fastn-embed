@@ -1,0 +1,22 @@
+{% load i18n %}
+{% with date_str=cell_date|date:"Y-m-d" %}
+    <script>
+        $('#genericModal').removeClass('oh-modal--show');
+        (function () {
+        	var cell = document.querySelector(
+        		'[hx-get*="employee={{ employee.pk }}&date={{ date_str }}"]',
+        	);
+        	if (cell) {
+        		cell.innerHTML = "{% filter escapejs %}{% include 'base/roster/roster_cell_chip.html' %}{% endfilter %}";
+        		var state = "{% if cell.row and cell.row.source == 'manual' %}{% if cell.row.is_published %}published{% else %}draft{% endif %}{% else %}none{% endif %}";
+        		if (window.rosterPillAdjust) window.rosterPillAdjust(cell.dataset.rosterState || "none", state);
+        		cell.dataset.rosterState = state;
+        		cell.classList.toggle("roster-manual", state !== "none");
+        		cell.classList.remove("roster-flash");
+        		void cell.offsetWidth;
+        		cell.classList.add("roster-flash");
+        		setTimeout(function () { cell.classList.remove("roster-flash"); }, 1500);
+        	}
+        })();
+    </script>
+{% endwith %}

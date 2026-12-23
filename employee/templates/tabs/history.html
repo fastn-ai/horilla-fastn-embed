@@ -1,0 +1,6 @@
+{% load i18n activity_history %}
+{% if history_tracking %}
+    {% activity_history_feed tracking=history_tracking feed_id="employeeActivityHistory" %}
+{% else %}
+    {% activity_history_feed tracking=None feed_id="employeeActivityHistory" empty_message=_("No changes recorded yet") %}
+{% endif %}

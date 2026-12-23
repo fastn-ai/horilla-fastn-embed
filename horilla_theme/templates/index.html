@@ -1,0 +1,434 @@
+{% load static %}
+{% load i18n %}
+{% load horillafilters %}
+{% get_company as theme_obj %}
+<!DOCTYPE html>
+<html class="{% if request.session.theme == 'dark' %}dark{% endif %}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title class="time-runner stop-runner">{{ white_label_company_name }}</title>
+        <link rel="stylesheet" href="{% static 'build/css/sweetalert2.min.css' %}">
+        <link rel="stylesheet" href="{% static 'build/css/summernote-lite.min.css' %}">
+        <link rel="stylesheet" href="{% static 'build/css/orgChart.css' %}">
+        <link rel="stylesheet" href="{% static 'build/css/driver.min.css' %}">
+
+        <link rel="manifest" href="{% static 'build/manifest.json' %}">
+        <link
+            rel="apple-touch-icon"
+            sizes="180x180"
+            href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/apple-touch-icon.png' %}{% endif %}"
+        >
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="32x32"
+            href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/favicon-32x32.png' %}{% endif %}"
+        >
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="16x16"
+            href="{% if white_label_company.icon %}{{white_label_company.icon.url}} {% else %}{% static 'favicons/favicon-16x16.png' %}{% endif %}"
+        >
+
+        {% comment %} defer, not removed: tailwind.css below is a periodically
+           re-exported snapshot, not a build-pipeline output kept in sync on
+           every template change, so this runtime JIT compiler is still the
+           source of truth for any utility class added since that snapshot.
+           `defer` only delays execution past HTML parsing (this compiler
+           scans the DOM via MutationObserver, so it doesn't need to run
+           before other content loads) -- it doesn't change what gets
+           styled. {% endcomment %}
+        <script src='{% static "horilla_theme/assets/js/tailwindcdn.js" %}' defer></script>
+        {% include "horilla_theme/components/header_scripts.html" %}
+
+        <link
+            rel="stylesheet"
+            href="{% static 'cdn/font-awsome/css/all.min.css' %}"
+        >
+        <link
+            rel="stylesheet"
+            href="{% static 'horilla_theme/assets/css/dark.css' %}?v=53"
+        >
+        <link
+            href="{% static 'cdn/googleapi/css/inter-font-style.css' %}"
+            rel="stylesheet"
+        >
+        <link href="{% static 'horilla_theme/assets/css/tailwind.css' %}" rel="stylesheet">
+        <link href="{% static 'cdn/select2/css/select2.min.css' %}" rel="stylesheet">
+
+        <script src="{% static 'horilla_theme/assets/js/global.js' %}?v=2"></script>
+        {% trans "Choose or Drop a File Here" as hz_drop_single %}
+        {% trans "Choose or Drop Files Here" as hz_drop_multiple %}
+        {% trans "Remove" as hz_drop_remove %}
+        <script>
+            window.HZ_FILE_DROP_I18N = {
+                single: "{{ hz_drop_single|escapejs }}",
+                multiple: "{{ hz_drop_multiple|escapejs }}",
+                remove: "{{ hz_drop_remove|escapejs }}"
+            };
+        </script>
+        <script src="{% static 'horilla_theme/assets/js/file_dropzone.js' %}?v=1" defer></script>
+        <script src="{% static 'cdn/hyperscript/script/_hyperscript.min.js' %}"></script>
+        <!-- Load global.css after Select2 to ensure custom styles override Select2 defaults -->
+        <link
+            rel="stylesheet"
+            href="{% static 'horilla_theme/assets/css/global.css' %}?v=4"
+        >
+        {% comment %} ?v= busts browser caches when this stylesheet changes
+           (same trick as tourController.js in footer_scripts.html) - bump it
+           on edits, since whitenoise serves unhashed filenames browsers
+           happily cache. {% endcomment %}
+        <link
+            rel="stylesheet"
+            href="{% static 'horilla_theme/assets/css/v1_styles.css' %}?v=26"
+        >
+        <link rel="stylesheet" href="{% static 'build/css/pivottable.min.css' %}">
+        {% with theme=theme_obj %}
+            <style>
+                /* ── Centralized design tokens ─────────────────────────────────────
+                   The company/theme palette and shared semantic colors are exposed
+                   ONCE here as CSS custom properties so components reference
+                   var(--primary-600) / var(--status-success) etc. instead of
+                   hardcoding hex values. Every consumer uses the var(--token, fallback)
+                   form, so it degrades gracefully if a page renders through a base
+                   layout that doesn't define these tokens. */
+                :root {
+                    --primary-100: {{ theme.primary_100|default:"#FFF5F1" }};
+                    --primary-200: {{ theme.primary_200|default:"#FEF6F5" }};
+                    --primary-300: {{ theme.primary_300|default:"#FCEDEB" }};
+                    --primary-500: {{ theme.primary_500|default:"#F7C8C1" }};
+                    --primary-600: {{ theme.primary_600|default:"#E54F38" }};
+                    --primary-700: {{ theme.primary_700|default:"#ce4732" }};
+                    --primary-800: {{ theme.primary_800|default:"#AC3B2A" }};
+                    --secondary-100: {{ theme.secondary_100|default:"#F0F0F0" }};
+                    /* Shared semantic tokens (previously hardcoded across components) */
+                    --status-success: limegreen;
+                    --gender-male: rgb(32, 128, 218);
+                    --gender-female: pink;
+                    --text-muted: #4d4a4a;
+                    --btn-add-another: {{ theme.primary_500|default:"#F7C8C1" }};
+                }
+
+                /* Primary 600 background */
+                .btn,
+                .oh-btn--secondary,
+                .toggle-input:checked + .toggle-switch,
+                .sideboxmain.active,
+                .sideboxmain:hover,
+                .usertablist li button:hover,
+                .usertablist li button.active,
+                .oh-tabs__tab--active,
+                .oh-switch .oh-switch__checkbox:checked,
+                .select2-container--default
+                .select2-selection--multiple
+                .select2-selection__choice {
+                    background-color: {{ theme.primary_600|default:"#E54F38" }};
+                }
+
+                .oh-titlebar__tag--custom{
+                    background-color: {{ theme.primary_600|default:"#E54F38" }} !important;
+                    color: {{ theme_obj.secondary_100|default:"#F0F0F0" }} !important;
+                }
+
+                .usertablist li button.active,
+                .usertablist li button:hover{
+                    border: 1px solid {{ theme_obj.primary_600|default:"#E54F38" }};
+                }
+
+                {% comment %} .oh-activity-sidebar {
+                    background-color: {{ theme_obj.secondary_100|default:"#F0F0F0" }} !important;
+                } {% endcomment %}
+
+                .btn:hover,
+                .oh-btn--secondary:hover,
+                .oh-btn--secondary:focus,
+                .oh-btn--secondary:focus-visible,
+                .oh-switch .oh-switch__checkbox:checked:hover
+                {
+                    background-color: {{ theme_obj.primary_800 | default:"#AC3B2A" }};
+                }
+
+                /* Primary 300 background */
+                .sidebox ul li a:after,
+                .sidebox ul li a:hover,
+                .oh-accordion-header:hover {
+                    background-color: {{ theme.primary_300|default:"#FCEDEB" }};
+                }
+
+                /* Accordion base */
+                .oh-accordion-header {
+                    background-color: {{ theme.primary_200|default:"#FEF6F5" }};
+                    color: {{ theme.primary_600|default:"#E54F38" }};
+                }
+
+                .oh-tabs__movable-header,
+                .oh-tabs__movable:hover {
+                    background-color: {{ theme.primary_100|default:"#FEF6F5" }};
+                }
+
+                /* Text color */
+                .oh-tabs__movable-header,
+                .sidebox ul li a:hover,
+                .breadcrumb li a:hover,
+                /* Current crumb: global.css hardcodes the default red here, so
+                   it needs the theme shade like the hover state above. */
+                .breadcrumb li.oh-breadcrumb-current {
+                    color: {{ theme.primary_600|default:"#E54F38" }};
+                }
+
+                /* Pill tab group (.mytab): global.css hardcodes the default red
+                   for both the outer border and the active tab's fill. */
+                .mytab {
+                    border-color: {{ theme.primary_600|default:"#E54F38" }};
+                }
+
+                .mytab .tab-button.active {
+                    background: {{ theme.primary_600|default:"#E54F38" }};
+                }
+
+                /* ── Theme-aware Tailwind primary-* utilities ─────────────────────
+                   tailwind.css compiles every primary-* utility to the STATIC
+                   default red, so any view using `text-primary-600`,
+                   `bg-primary-600`, `border-primary-600`, etc. ignored the
+                   selected company theme. Re-map each compiled utility to the
+                   chosen theme shade. This block loads after tailwind.css and
+                   global.css, so it wins by source order at equal specificity —
+                   deliberately WITHOUT !important, so state utilities layered on
+                   top (e.g. hover:text-white, hover:bg-*) still win on hover. */
+                .border-primary-300 { border-color: {{ theme.primary_300|default:"#FCEDEB" }}; }
+                .border-primary-500 { border-color: {{ theme.primary_500|default:"#F7C8C1" }}; }
+                .border-primary-600 { border-color: {{ theme.primary_600|default:"#E54F38" }}; }
+                .bg-primary-100 { background-color: {{ theme.primary_100|default:"#FFF5F1" }}; }
+                .bg-primary-200 { background-color: {{ theme.primary_200|default:"#FEF6F5" }}; }
+                .bg-primary-300 { background-color: {{ theme.primary_300|default:"#FCEDEB" }}; }
+                .bg-primary-500 { background-color: {{ theme.primary_500|default:"#F7C8C1" }}; }
+                .bg-primary-600 { background-color: {{ theme.primary_600|default:"#E54F38" }}; }
+                .text-primary-600 { color: {{ theme.primary_600|default:"#E54F38" }}; }
+                .hover\:border-primary-600:hover { border-color: {{ theme.primary_600|default:"#E54F38" }}; }
+                .hover\:bg-primary-200:hover { background-color: {{ theme.primary_200|default:"#FEF6F5" }}; }
+                .hover\:bg-primary-600:hover { background-color: {{ theme.primary_600|default:"#E54F38" }}; }
+                .hover\:bg-primary-700:hover { background-color: {{ theme.primary_700|default:"#ce4732" }}; }
+                .hover\:bg-primary-800:hover { background-color: {{ theme.primary_800|default:"#AC3B2A" }}; }
+                .hover\:text-primary-600:hover { color: {{ theme.primary_600|default:"#E54F38" }}; }
+                .focus\:border-primary-600:focus { border-color: {{ theme.primary_600|default:"#E54F38" }}; }
+
+                /* Quick filter pills (Offline/Online etc., generic/quick_actions.html)
+                   submit and get swapped out of the DOM immediately on click, so a
+                   Tailwind focus:/active: utility class often loses the timing race
+                   against that swap and never paints. Plain :focus/:active here
+                   applies unconditionally rather than depending on the class being
+                   picked up before the element is replaced. */
+                .oh-row-status-indication:focus,
+                .oh-row-status-indication:active {
+                    outline: none;
+                    border-color: {{ theme.primary_600|default:"#E54F38" }} !important;
+                }
+
+                /* ── List-view row selection follows the theme ────────────────────
+                   Applies to every list view across all modules (the shared
+                   .highlight-selected row class + .custom-checkbox row/select-all
+                   checkboxes). Selection tint uses a translucent theme color so
+                   the row content stays readable; if color-mix is unsupported the
+                   rule is ignored and the base highlight still applies. Row-status
+                   left borders (validated/rejected/…) are semantic and untouched. */
+                .highlight-selected {
+                    background: color-mix(in srgb, {{ theme.primary_600|default:"#E54F38" }} 12%, transparent) !important;
+                }
+                .highlight-selected .stickyleft,
+                .highlight-selected .stickyleft-second,
+                .highlight-selected .stickyright {
+                    /* Opaque (mixed onto white, not transparent): sticky cells
+                       must fully mask non-sticky column content that scrolls
+                       underneath them, the same way the unselected row's solid
+                       white background does -- a translucent tint here would
+                       let scrolled-under text bleed through visually. */
+                    background: color-mix(in srgb, {{ theme.primary_600|default:"#E54F38" }} 12%, white) !important;
+                }
+                /* Dark mode: mix onto each sticky column's own dark base (the
+                   same ones the rgba(255,166,0) tint below uses) instead of
+                   white, which showed up as pale-pink cells on selection. */
+                body.dark .highlight-selected .stickyleft {
+                    background: color-mix(in srgb, {{ theme.primary_600|default:"#E54F38" }} 12%, #2e2e2e) !important;
+                }
+                body.dark .highlight-selected .stickyleft-second,
+                body.dark .highlight-selected .stickyright {
+                    background: color-mix(in srgb, {{ theme.primary_600|default:"#E54F38" }} 12%, #444444) !important;
+                }
+                /* Some rows (e.g. cancelled leave requests, see
+                   is_attendance_request_cancelled in leave/models.py) set an
+                   inline tr[style="background-color: lightgrey"] instead of a
+                   class. Sticky columns' own opaque background-color paints
+                   over that too, same issue as .highlight-selected above. */
+                tr[style*="background-color: lightgrey"] .stickyleft,
+                tr[style*="background-color: lightgrey"] .stickyleft-second,
+                tr[style*="background-color: lightgrey"] .stickyright {
+                    background-color: lightgrey !important;
+                }
+                /* Same problem for the rgba(255, 166, 0, 0.158) row tint set
+                   inline by diff_cell() (Employee: rows you manage as reporting
+                   manager; Leave: rejected requests). Sticky cells need the
+                   tint mixed onto their own opaque base so it shows in every
+                   column while still masking content scrolled underneath. */
+                tr[style*="background-color: rgba(255, 166, 0, 0.158)"] > td.stickyleft,
+                tr[style*="background-color: rgba(255, 166, 0, 0.158)"] > td.stickyleft-second,
+                tr[style*="background-color: rgba(255, 166, 0, 0.158)"] > td.stickyright {
+                    background-color: color-mix(in srgb, rgb(255, 166, 0) 15.8%, white);
+                }
+                body.dark tr[style*="background-color: rgba(255, 166, 0, 0.158)"] > td.stickyleft {
+                    background-color: color-mix(in srgb, rgb(255, 166, 0) 15.8%, #2e2e2e);
+                }
+                body.dark tr[style*="background-color: rgba(255, 166, 0, 0.158)"] > td.stickyleft-second,
+                body.dark tr[style*="background-color: rgba(255, 166, 0, 0.158)"] > td.stickyright {
+                    background-color: color-mix(in srgb, rgb(255, 166, 0) 15.8%, #444444);
+                }
+                input[type="checkbox"].custom-checkbox:checked {
+                    background-color: {{ theme.primary_600|default:"#E54F38" }} !important;
+                    border-color: {{ theme.primary_600|default:"#E54F38" }} !important;
+                }
+                input[type="checkbox"].custom-checkbox:hover {
+                    border-color: {{ theme.primary_600|default:"#E54F38" }} !important;
+                }
+                /* All checkboxes/radios (both list-table variants: .custom-checkbox
+                   drawn boxes AND native .oh-input__checkbox / .list-table-row)
+                   follow the theme via accent-color. !important defeats any
+                   compiled bundle that may still set the default red. */
+                input[type="checkbox"],
+                input[type="radio"],
+                input[type="checkbox"].oh-input__checkbox,
+                input[type="checkbox"].list-table-row,
+                input[type="checkbox"].bulk-list-table-row {
+                    accent-color: {{ theme.primary_600|default:"#E54F38" }} !important;
+                }
+            </style>
+        {% endwith %}
+
+        {% block styles %}
+            <!-- Page-specific styles (optional) -->
+        {% endblock %}
+    </head>
+
+    <body class="bg-[{{theme_obj.primary_50}}] font-[Inter,_sans-serif] overflow-hidden {% if request.session.theme == 'dark' %}dark{% endif %}">
+        {% get_current_language_bidi as LANGUAGE_BIDI %}
+        {% get_current_language as LANGUAGE_CODE %}
+        <div hidden id="statiUrl" data-url='{% static "" %}'></div>
+        <span hidden id="whiteLabelCompany" data-company="{{ white_label_company_name }}"></span>
+
+        <div id="reloadMessages">
+            {% include "generic/messages.html" %}
+        </div>
+        <button
+            id="reloadMessagesButton"
+            hx-get="{% url 'reload-messages' %}"
+            hx-swap="afterend"
+            hidden
+            hx-target="#reloadMessages"
+        >
+        </button>
+
+        <!-- Include Sidebar (sidebar.html owns id="sidebar" itself) -->
+        {% include "horilla_theme/components/sidebar.html" %}
+
+        <div id="floating-buttons">
+            {% include "floating_button.html" %}
+        </div>
+
+        <!-- Main Content -->
+        <div class="oh-main-content h-screen overflow-auto">
+            <script>
+                (function () {
+                    try {
+                        var stored = localStorage.getItem('sidebarPinned');
+                        var pinned = stored === null ? true : stored === 'true';
+                        if (pinned) {
+                            var sidebarEl = document.getElementById('sidebar');
+                            var contentEl = document.currentScript.parentNode;
+                            if (sidebarEl) sidebarEl.classList.add('sidebar-pinned');
+                            if (contentEl) contentEl.style.marginLeft = '13rem';
+                        }
+                    } catch (_) {}
+                })();
+            </script>
+            <div>
+                <!-- Include Header -->
+                <div id="header">
+                    {% include "horilla_theme/components/header.html" %}
+                </div>
+
+                <div id="ohMainContent" class="p-6 pt-24">
+                    {% block content %}
+                        {% include "horilla_theme/components/dashboard.html" %}
+                    {% endblock %}
+
+                    <div id="imagePreview" style="display: none; position: absolute; z-index: 9999">
+                        <img
+                            id="previewImg"
+                            src=""
+                            style="box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3); background: white"
+                            class="rounded-lg"
+                        >
+                    </div>
+                    <div
+                        class="oh-modal"
+                        style="z-index: 100"
+                        id="objectDetailsModal"
+                        role="dialog"
+                        aria-labelledby="objectDetailsModalLabel"
+                    >
+                        <div class="oh-modal__dialog oh-modal__dialog-relative" id="objectDetailsModalTarget"></div>
+                    </div>
+                    <div
+                        class="oh-modal"
+                        style="z-index: 100"
+                        id="objectDetailsModalW25"
+                        role="dialog"
+                        aria-labelledby="objectDetailsModalW25Label"
+                    >
+                        <div
+                            class="oh-modal__dialog oh-modal__dialog-relative"
+                            style="max-width: 410px"
+                            id="objectDetailsModalW25Target"
+                        >
+                        </div>
+                    </div>
+                    <div
+                        class="oh-modal"
+                        id="objectCreateModal"
+                        role="dialog"
+                        aria-labelledby="objectCreateModalLabel"
+                    >
+                        <div class="oh-modal__dialog" id="objectCreateModalTarget"></div>
+                    </div>
+                    <div
+                        class="oh-modal"
+                        id="objectUpdateModal"
+                        role="dialog"
+                        aria-labelledby="objectUpdateModalLabel"
+                    >
+                        <div class="oh-modal__dialog" id="objectUpdateModalTarget"></div>
+                    </div>
+                    <div
+                        class="oh-modal"
+                        id="dynamicCreateModal"
+                        role="dialog"
+                        style="z-index: 1022"
+                    >
+                        <div id="dynamicCreateModalTarget" class="oh-modal__dialog" style="max-width: 550px"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include "generic/components.html" %}
+        {% include "horilla_theme/components/footer_scripts.html" %}
+        <script>
+            document.body.addEventListener("showMessages", function () {
+                var b = document.getElementById("reloadMessagesButton");
+                if (b) b.click();
+            });
+        </script>
+        {% include "base/telemetry/banners.html" %}
+    {% include "base/registration/banner.html" %}
+    {% include "base/registration/chat_launcher.html" %}
+    </body>
+</html>

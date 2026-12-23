@@ -1,0 +1,775 @@
+{% load i18n static widget_tweaks horillafilters %}
+{% get_company as theme_obj %}
+
+<style>
+    .bg-white.p-5.pe-2.pt-3.rounded-md.shadow-card.w-full {
+        max-width: 980px;
+        margin: 1.5rem auto;
+        padding: 1.25rem;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .form-input-items {
+        margin-bottom: 1.3rem;
+    }
+    .form-input-items label,
+    .form-input-items .text-xs {
+        margin-bottom: 0.35rem;
+        color: #374151;
+        font-size: 0.875rem;
+    }
+
+    .form-input-items input[type='text'],
+    .form-input-items input[type='number'],
+    .form-input-items input[type='file'],
+    .form-input-items select,
+    .form-input-items textarea,
+    .form-input-items .oh-input,
+    .form-input-items .oh-select {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0.48rem 0.75rem;
+        border: 1px solid #e6e7eb;
+        border-radius: 0.375rem;
+        background: #fff;
+        font-size: 0.93rem;
+    }
+
+    .col-span-12.md\:col-span-6.rounded-md.border.p-5.bg-gray-50,
+    .col-span-12.md\:col-span-6 > .p-5.bg-gray-50.rounded-md.border {
+        padding: 1rem;
+        border: 1px solid #eef2f6;
+        border-radius: 8px;
+        background: #fbfbfc;
+    }
+
+    .oh-profile__avatar {
+        width: 40px;
+        height: 40px;
+        overflow: hidden;
+        border-radius: 999px;
+    }
+    .oh-profile__avatar img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .oh-btn.oh-onboarding-card__button {
+        padding: 0.56rem 1.05rem;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+    .oh-btn.oh-btn--secondary {
+        border: 0;
+        background-color: {{ theme_obj.primary_600|default:"#E54F38" }};
+        box-shadow: 0 6px 18px rgba(229, 79, 56, 0.12);
+        color: #fff;
+    }
+
+    .resetContainer,
+    .totalDaysContainer,
+    .oh-input-group {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    @media (max-width: 768px) {
+        .grid.grid-cols-12.gap-4 {
+            grid-template-columns: repeat(1, 1fr) !important;
+        }
+        .col-span-12.md\:col-span-6 {
+            grid-column: span 12 !important;
+        }
+        .resetContainer, .totalDaysContainer, .oh-input-group {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .emp-photo-wrap { width: 100% !important; align-items: center !important; }
+    }
+
+    .emp-photo-zone:hover {
+        border-color: {{ theme_obj.primary_500|default:"#F7C8C1" }};
+    }
+
+    .form-input-items input:focus,
+    .form-input-items select:focus,
+    .form-input-items textarea:focus {
+        border-color: {{ theme_obj.primary_600|default:'rgba(229,79,56,0.8)' }};
+        outline: none;
+        box-shadow: 0 6px 18px rgba(229, 79, 56, 0.06);
+    }
+</style>
+
+{% if form.errors %}
+    <!-- form errors  -->
+    <div class="oh-wrapper">
+        <div class="oh-alert-container">
+            {% for error in form.non_field_errors %}
+                <div class="oh-alert oh-alert--animated oh-alert--danger">
+                    {{ error }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+<div
+    class="bg-white p-5 pe-2 pt-3 rounded-md shadow-card m-auto"
+    style="width: 70%; padding: 2%"
+>
+    <h3 class="text-lg font-semibold mb-3">{% trans "Create Leave Type" %}</h3>
+    <form
+        method="post"
+        action="{{request.path}}"
+        enctype="multipart/form-data"
+        id="mainform"
+    >
+        {% csrf_token %}
+        <div class="grid grid-cols-12 gap-4">
+            <div class="col-span-12 md:col-span-6 rounded-md border border-dark-50 p-5">
+                <div class="form-input-items">
+                    <label class="text-xs font-medium required-star">{{ form.name.label }}</label>
+                    {{ form.name }} {{ form.name.errors }}
+                </div>
+
+                <div class="form-input-items">
+                    <label class="text-xs font-medium">{{ form.payment_type.label }}</label>
+                    {{ form.payment_type }} {{ form.payment_type.errors }}
+                </div>
+                <div class="form-input-items" id="paymentPercentageContainer" style="display: none">
+                    <label class="text-xs font-medium">{{ form.payment_percentage.label }}</label>
+                    {{ form.payment_percentage }} {{ form.payment_percentage.errors }}
+                </div>
+                <div hidden>{{ form.payment }}</div>
+
+                <!-- Limit Leave days Toggle -->
+                <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        style="display: ruby"
+                    >
+                        <label class="text-xs font-medium" for="id_reset">{{ form.limit_leave.label }}</label>
+                        <span
+                            class="oh-info"
+                            title="{% trans 'Do you want to limit leave days for this leave type?' %}"
+                        ></span>
+                    </div>
+                    <div class="oh-switch">
+                        {{ form.limit_leave }}
+                    </div>
+                    {{ form.limit_leave.errors }}
+                </div>
+                <div class="form-input-items">
+                    <div class="totalDaysContainer" style="display: block">
+                        <label class="text-xs font-medium{% if form.count.field.required %} required-star{% endif %}" for="">{{ form.count.label }}</label>
+                        {{ form.count|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                        {{ form.count.errors }}
+                    </div>
+                </div>
+
+                <div class="oh-input-group">
+                    {{ form.period_in }} {{ form.period_in.errors }}
+                </div>
+
+                <div class="oh-input-group">
+                    {{ form.total_days }} {{ form.total_days.errors }}
+                </div>
+
+                <!-- Reset Leave Toggle -->
+                <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        style="display: ruby"
+                    >
+                        <label class="text-xs font-medium" for="id_reset">{{ form.reset.label }}</label>
+                        <span
+                            class="oh-info"
+                            title="{% trans 'Do you need to reset leaves based on conditions?' %}"
+                        ></span>
+                    </div>
+                    <div class="oh-switch">
+                        {{ form.reset }}
+                    </div>
+                    {{ form.reset.errors }}
+                </div>
+                <div class="form-input-items hidden">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        id="reset_based_id"
+                        style="display: ruby"
+                    >
+                        <label class="text-xs font-medium required-star" for="id_reset_based">
+                            {{ form.reset_based.label }}
+                        </label>
+                        <span
+                            class="oh-info"
+                            title="{% trans 'The time period for the leave to reset.' %}"
+                        ></span>
+                    </div>
+                    {{ form.reset_based|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.reset_based.errors }}
+                </div>
+                <div class="form-input-items hidden">
+                    <label class="text-xs font-medium" for="id_reset_month">{{ form.reset_month.label }}</label>
+                    {{ form.reset_month|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.reset_month.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <label class="text-xs font-medium required-star" for="id_reset_day">{{ form.reset_day.label }}</label>
+                    {{ form.reset_day|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.reset_day.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <label class="text-xs font-medium required-star" for="id_reset_weekend">{{ form.reset_weekend.label }}</label>
+                    {{ form.reset_weekend|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.reset_weekend.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <label
+                        class="text-xs font-medium required-star"
+                        for="id_custom_reset_days"
+                    >{{ form.custom_reset_days.label }}</label>
+                    {{ form.custom_reset_days|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.custom_reset_days.errors }}
+                </div>
+
+                <!-- Carry Forward -->
+                <div class="form-input-items hidden">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-carryforward_type relative"
+                        style="display: ruby"
+                    >
+                        <label class="text-xs font-medium" for="">
+                            {{ form.carryforward_type.label }}
+                        </label>
+                        <span
+                            class="oh-info"
+                            title="{% trans 'The conditions for carrying forward the balance of leave.' %}"
+                        ></span>
+                    </div>
+                    {{ form.carryforward_type|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.carryforward_type.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        style="display: ruby"
+                    >
+                        <label
+                            class="text-xs font-medium"
+                            for="id_carryforward_max"
+                        >
+                            {{ form.carryforward_max.label }}
+                        </label>
+                    </div>
+                    {{ form.carryforward_max|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.carryforward_max.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        style="display: ruby"
+                    >
+                        <label
+                            class="text-xs font-medium"
+                            for="id_carryforward_expire_in"
+                        >
+                            {{ form.carryforward_expire_in.label }}
+                        </label>
+                        <span
+                            class="oh-info"
+                            title="{% trans 'The count of carryforward expire period' %}"
+                        ></span>
+                    </div>
+                    {{ form.carryforward_expire_in|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.carryforward_expire_in.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        style="display: ruby"
+                    >
+                        <label
+                            class="text-xs font-medium"
+                            for="id_carryforward_expire_period"
+                        >
+                        {{ form.carryforward_expire_period.label }}
+                        </label>
+                        <span
+                            class="oh-info me-3"
+                            title="{% trans 'The time period for the expiration of carryforward leave.' %}"
+                        ></span>
+                    </div>
+                    {{ form.carryforward_expire_period|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.carryforward_expire_period.errors }}
+                </div>
+
+                <div class="form-input-items hidden">
+                    <div
+                        class="flex items-center gap-1 pb-2 overflow-visible relative"
+                        style="display: ruby"
+                    >
+                        <label
+                            for="id_carryforward_expire_date"
+                            class="text-xs font-medium"
+                        >
+                            {{ form.carryforward_expire_date.label }}
+                        </label>
+                        <span
+                            class="oh-info me-3"
+                            title="{% trans 'The date on which carryforward leave resets to 0. After this reset, the date will be updated to the next expiration period.' %}"
+                        ></span>
+                    </div>
+                    {{ form.carryforward_expire_date|add_class:"mb-3 text-color-600 px-3 p-2 placeholder:text-xs w-full border border-dark-50 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-xs transition duration-300 focus:border-primary-600" }}
+                    {{ form.carryforward_expire_date.errors }}
+                </div>
+            </div>
+
+            <!-- right col -->
+            <div class="col-span-12 md:col-span-6">
+                <div class="p-5 rounded-md border border-dark-50">
+                    <div class="form-input-items">
+                        <label class="text-xs font-medium mb-2 block">{% trans "Icon" %}</label>
+                        <div class="w-24 flex flex-col items-center flex-shrink-0 emp-photo-wrap">
+                            <label for="id_icon" class="emp-photo-zone w-20 h-20 border-2 border-dashed border-secondary-300 rounded-xl flex items-center justify-center bg-secondary-50 overflow-hidden cursor-pointer transition-colors" id="iconDropZone">
+                                <img
+                                    id="iconPreview"
+                                    src="{% if form.instance.icon %}{{ form.instance.icon.url }}{% else %}https://ui-avatars.com/api/?name=LT&background=e5e7eb&color=6b7280{% endif %}"
+                                    data-default-src="https://ui-avatars.com/api/?name=LT&background=e5e7eb&color=6b7280"
+                                    data-has-existing="{% if form.instance.icon %}1{% else %}0{% endif %}"
+                                    alt="{% trans 'Leave type icon' %}"
+                                    class="preview w-full h-full object-cover"
+                                >
+                            </label>
+                            <div class="hidden">{{ form.icon }}</div>
+                            <p class="text-xxs text-dark-100 text-center mt-2 leading-relaxed">
+                                {% trans "Upload JPG, PNG or SVG" %}
+                            </p>
+                            <button type="button" id="removeIconBtn" class="{% if not form.instance.icon %}hidden {% endif %}text-xxs text-danger mt-1 border-0 bg-transparent p-0 cursor-pointer font-bold">
+                                {% trans "Remove icon" %}
+                            </button>
+                            {{ form.icon.errors }}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                        <div
+                            class="flex items-center gap-1 pb-2 overflow-visible relative"
+                            style="display: ruby"
+                        >
+                            <label class="text-xs font-medium" for="id_approval">{{ form.require_approval.label }}</label>
+                        </div>
+                        <div class="oh-switch">
+                            <input
+                                type="checkbox"
+                                class="oh-switch__checkbox toggle-control yesOrNo"
+                                id="id_approval"
+                                checked
+                            >
+                        </div>
+                        {{ form.require_approval.errors }}
+                    </div>
+
+                    <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                        <div
+                            class="flex items-center gap-1 pb-2 overflow-visible relative"
+                            style="display: ruby"
+                        >
+                            <label class="text-xs font-medium" for="id_attachment">{{ form.require_attachment.label }}</label>
+                        </div>
+                        <div class="oh-switch">
+                            <input
+                                type="checkbox"
+                                class="oh-switch__checkbox toggle-control yesOrNo"
+                                id="id_attachment"
+                            >
+                        </div>
+                        {{ form.require_attachment.errors }}
+                    </div>
+
+                    <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                        <div
+                            class="flex items-center gap-1 pb-2 overflow-visible relative"
+                            style="display: ruby"
+                        >
+                            <label class="text-xs font-medium{% if form.exclude_company_leave.field.required %} required-star{% endif %}" for="id_exclude_comp_leave">{{ form.exclude_company_leave.label }}</label>
+                        </div>
+                        <div class="oh-switch">
+                            <input
+                                type="checkbox"
+                                class="oh-switch__checkbox toggle-control yesOrNo"
+                                id="id_exclude_comp_leave"
+                            >
+                        </div>
+                        {{ form.exclude_company_leave.errors }}
+                    </div>
+
+                    <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                        <div
+                            class="flex items-center gap-1 pb-2 overflow-visible relative"
+                            style="display: ruby"
+                        >
+                            <label class="text-xs font-medium{% if form.exclude_holiday.field.required %} required-star{% endif %}" for="id_exclude_public_leave">{{ form.exclude_holiday.label }}</label>
+                        </div>
+                        <div class="oh-switch">
+                            <input
+                                type="checkbox"
+                                class="oh-switch__checkbox toggle-control yesOrNo"
+                                id="id_exclude_public_leave"
+                            >
+                        </div>
+                        {{ form.exclude_holiday.errors }}
+                    </div>
+
+                    <div class="flex items-center justify-between mb-2 resetContainer form-input-items">
+                        <div
+                            class="flex items-center gap-1 pb-2 overflow-visible relative"
+                            style="display: ruby"
+                        >
+                            <label class="text-xs font-medium" for="id_is_encashable">{{ form.is_encashable.label }}</label>
+                        </div>
+                        <div class="oh-switch">
+                            {{ form.is_encashable }}
+                        </div>
+                        {{ form.is_encashable.errors }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <hr class="mt-5 mb-3 d-flex flex-row-reverse" style="color: #cdd5df">
+        <div class="flex gap-1 justify-end pt-3 mt-3">
+            <button
+                type="submit"
+                class="oh-btn oh-onboarding-card__button mt-4 oh-btn--secondary oh-btn--shadow mb-4"
+                role="button"
+            >
+                {% trans "Save" %}
+            </button>
+        </div>
+        <div hidden>{{ form.require_approval }}</div>
+        <div hidden>{{ form.require_attachment }}</div>
+        <div hidden>{{ form.exclude_company_leave }}</div>
+        <div hidden>{{ form.exclude_holiday }}</div>
+    </form>
+</div>
+
+<script>
+    $(document).ready(function () {
+        var $iconInput = $("#id_icon");
+        var $iconPreview = $("#iconPreview");
+        var $removeIconBtn = $("#removeIconBtn");
+        var $iconClear = $("#icon-clear_id, [name='icon-clear']");
+        var defaultIconSrc = $iconPreview.data("default-src");
+        var hasExistingIcon = String($iconPreview.data("has-existing")) === "1";
+
+        function hasSelectedFile() {
+            return $iconInput[0] && $iconInput[0].files && $iconInput[0].files.length > 0;
+        }
+
+        function toggleRemoveIconButton() {
+            if (hasExistingIcon || hasSelectedFile()) {
+                $removeIconBtn.removeClass("hidden");
+            } else {
+                $removeIconBtn.addClass("hidden");
+            }
+        }
+
+        $iconInput.on("change", function () {
+            const file = this.files[0];
+            if (file && file.type.startsWith("image/")) {
+                const reader = new FileReader();
+                reader.addEventListener("load", function () {
+                    $iconPreview.attr("src", reader.result);
+                });
+                reader.readAsDataURL(file);
+                if ($iconClear.length) {
+                    $iconClear.prop("checked", false);
+                }
+            }
+            toggleRemoveIconButton();
+        });
+
+        $removeIconBtn.on("click", function () {
+            $iconInput.val("");
+            $iconPreview.attr("src", defaultIconSrc);
+            hasExistingIcon = false;
+            $iconPreview.data("has-existing", "0");
+            if ($iconClear.length) {
+                $iconClear.prop("checked", true);
+            }
+            toggleRemoveIconButton();
+        });
+
+        toggleRemoveIconButton();
+    });
+
+    function toggleInput(inputSelector, shouldShow = null) {
+    	const $targetInput = $(inputSelector);
+    	if (!$targetInput.length) {
+    		return;
+    	}
+    	const $target = $targetInput.closest(".form-input-items");
+    	if (!$target.length) {
+    		return;
+    	}
+    	if (shouldShow === null) {
+    		$target.toggle();
+    		return;
+    	}
+    	if (shouldShow) {
+    		$target.removeClass("hidden");
+    		$targetInput.prop("required", $targetInput.attr("name") !== "carryforward_max"); // max is optional: blank = no limit
+    		// UpdateLeaveTypeForm hides empty fields with inline display:none —
+    		// clear that so the field is actually visible when shown by JS.
+    		if (!$targetInput.hasClass("select2-hidden-accessible")) {
+    			$targetInput.css("display", "");
+    			$targetInput.show();
+    		}
+    		$target.find(".select2-container").show();
+    	} else {
+    		$target.addClass("hidden");
+    		$targetInput.prop("required", false);
+    	}
+    }
+
+    $(document).ready(function () {
+    	function initializeResetFields() {
+    		const $reset = $("[name='reset']");
+    		const isResetChecked = $reset.is(":checked");
+
+    		// Toggle reset-related fields
+    		toggleInput($("[name='reset_based']"), isResetChecked);
+    		toggleInput($("[name='carryforward_type']"), isResetChecked);
+
+    		// Handle dependent fields based on reset_based value
+    		const resetBasedValue = $("[name='reset_based']").val();
+    		toggleInput(
+    			$("[name='reset_month']"),
+    			isResetChecked && resetBasedValue === "yearly",
+    		);
+    		toggleInput(
+    			$("[name='reset_day']"),
+    			isResetChecked &&
+    				(resetBasedValue === "yearly" ||
+    					resetBasedValue === "monthly"),
+    		);
+    		toggleInput(
+    			$("[name='reset_weekend']"),
+    			isResetChecked && resetBasedValue === "weekly",
+    		);
+    		toggleInput(
+    			$("[name='custom_reset_days']"),
+    			isResetChecked && resetBasedValue === "custom",
+    		);
+
+    		// Handle carryforward fields
+    		const carryforwardTypeValue = $("[name='carryforward_type']").val();
+    		toggleInput(
+    			$("[name='carryforward_max']"),
+    			isResetChecked &&
+    				(carryforwardTypeValue === "carryforward" ||
+    					carryforwardTypeValue === "carryforward expire"),
+    		);
+    		toggleInput(
+    			$("[name='carryforward_expire_in']"),
+    			isResetChecked &&
+    				carryforwardTypeValue === "carryforward expire",
+    		);
+    		toggleInput(
+    			$("[name='carryforward_expire_date']"),
+    			isResetChecked &&
+    				carryforwardTypeValue === "carryforward expire",
+    		);
+    		toggleInput(
+    			$("[name='carryforward_expire_period']"),
+    			isResetChecked &&
+    				carryforwardTypeValue === "carryforward expire",
+    		);
+    	}
+
+    	// Call initialization immediately
+    	initializeResetFields();
+
+    	const $limitLeave = $("[name='limit_leave']");
+    	const $countInput = $("[name='count']");
+
+    	toggleInput($countInput, $limitLeave.is(":checked"));
+
+    	$limitLeave.on("change", function () {
+    		toggleInput($countInput, $(this).is(":checked"));
+    	});
+
+    	$("[name='reset']").on("change", function () {
+    		const isChecked = $(this).is(":checked");
+    		toggleInput($("[name='reset_based']"), isChecked);
+    		toggleInput($("[name='carryforward_type']"), isChecked);
+
+    		if (!isChecked) {
+    			toggleInput($("[name='reset_month']"), false);
+    			toggleInput($("[name='reset_day']"), false);
+    			toggleInput($("[name='reset_weekend']"), false);
+    			toggleInput($("[name='custom_reset_days']"), false);
+    			toggleInput($("[name='carryforward_max']"), false);
+    			toggleInput($("[name='carryforward_expire_in']"), false);
+    			toggleInput($("[name='carryforward_expire_date']"), false);
+    			toggleInput($("[name='carryforward_expire_period']"), false);
+    		} else {
+    			initializeResetFields();
+    		}
+    	});
+
+    	$("[name='reset_based']").on("change", function () {
+    		const value = $(this).val();
+    		if (value == "yearly") {
+    			toggleInput($("[name='reset_month']"), true);
+    			toggleInput($("[name='reset_day']"), true);
+    			toggleInput($("[name='reset_weekend']"), false);
+    			toggleInput($("[name='custom_reset_days']"), false);
+    		}
+    		if (value == "monthly") {
+    			toggleInput($("[name='reset_day']"), true);
+    			toggleInput($("[name='reset_month']"), false);
+    			toggleInput($("[name='reset_weekend']"), false);
+    			toggleInput($("[name='custom_reset_days']"), false);
+    		}
+    		if (value == "weekly") {
+    			toggleInput($("[name='reset_weekend']"), true);
+    			toggleInput($("[name='reset_month']"), false);
+    			toggleInput($("[name='reset_day']"), false);
+    			toggleInput($("[name='custom_reset_days']"), false);
+    		}
+    		if (value == "custom") {
+    			toggleInput($("[name='reset_weekend']"), false);
+    			toggleInput($("[name='reset_month']"), false);
+    			toggleInput($("[name='reset_day']"), false);
+    			toggleInput($("[name='custom_reset_days']"), true);
+    		}
+    	});
+    	$("[name='carryforward_type']").on("change", function () {
+    		const value = $(this).val();
+    		if (value == "no carryforward") {
+    			toggleInput($("[name='carryforward_max']"), false);
+    			toggleInput($("[name='carryforward_expire_in']"), false);
+    			toggleInput($("[name='carryforward_expire_date']"), false);
+    			toggleInput($("[name='carryforward_expire_period']"), false);
+    		}
+    		if (value == "carryforward") {
+    			toggleInput($("[name='carryforward_max']"), true);
+    			toggleInput($("[name='carryforward_expire_in']"), false);
+    			toggleInput($("[name='carryforward_expire_date']"), false);
+    			toggleInput($("[name='carryforward_expire_period']"), false);
+    		}
+    		if (value == "carryforward expire") {
+    			toggleInput($("[name='carryforward_max']"), true);
+    			toggleInput($("[name='carryforward_expire_in']"), true);
+    			toggleInput($("[name='carryforward_expire_date']"), true);
+    			toggleInput($("[name='carryforward_expire_period']"), true);
+    		}
+    	});
+
+    	// leave total days calculation
+    	$("#id_period_in, #id_count").change(function () {
+    		const month = 30;
+    		const year = 365;
+    		const day = 1;
+    		var totalDays = 0;
+    		var unit = $("#id_period_in").val();
+    		var count = $("#id_count").val();
+
+    		if (unit == "day") {
+    			totalDays = day * count;
+    		} else if (unit == "month") {
+    			totalDays = month * count;
+    		} else if (unit == "year") {
+    			totalDays = year * count;
+    		}
+    		$("#id_total_days").val(totalDays);
+    	});
+
+    	//check the yes or no fields
+    	if ($("#id_require_approval").val() == "no") {
+    		$("#id_approval").prop("checked", false);
+    	} else {
+    		$("#id_approval").prop("checked", true);
+    	}
+    	if ($("#id_require_attachment").val() == "no") {
+    		$("#id_attachment").prop("checked", false);
+    	} else {
+    		$("#id_attachment").prop("checked", true);
+    	}
+    	if ($("#id_exclude_company_leave").val() == "no") {
+    		$("#id_exclude_comp_leave").prop("checked", false);
+    	} else {
+    		$("#id_exclude_comp_leave").prop("checked", true);
+    	}
+    	if ($("#id_exclude_holiday").val() == "no") {
+    		$("#id_exclude_public_leave").prop("checked", false);
+    	} else {
+    		$("#id_exclude_public_leave").prop("checked", true);
+    	}
+    });
+
+    function checkYesOrNoFields() {
+    	if ($("#id_approval").is(":checked")) {
+    		$("#id_require_approval").val("yes");
+    	} else {
+    		$("#id_require_approval").val("no");
+    	}
+    	if ($("#id_attachment").is(":checked")) {
+    		$("#id_require_attachment").val("yes");
+    	} else {
+    		$("#id_require_attachment").val("no");
+    	}
+    	if ($("#id_exclude_comp_leave").is(":checked")) {
+    		$("#id_exclude_company_leave").val("yes");
+    	} else {
+    		$("#id_exclude_company_leave").val("no");
+    	}
+    	if ($("#id_exclude_public_leave").is(":checked")) {
+    		$("#id_exclude_holiday").val("yes");
+    	} else {
+    		$("#id_exclude_holiday").val("no");
+    	}
+    }
+
+    $(".yesOrNo").change(function () {
+    	checkYesOrNoFields();
+    });
+
+    $(document).ready(function () {
+    	$("#mainform").find("select").select2({
+    		width: "100%",
+    	});
+
+    	// Payment type toggle: show percentage only for 'custom'
+    	function togglePaymentPercentage() {
+    		if ($("#id_payment_type").val() === "custom") {
+    			$("#paymentPercentageContainer").show();
+    			$("#id_payment_percentage").prop("required", true);
+    		} else {
+    			$("#paymentPercentageContainer").hide();
+    			$("#id_payment_percentage").prop("required", false).val("");
+    		}
+    	}
+    	togglePaymentPercentage();
+    	$("#id_payment_type").on("change", togglePaymentPercentage);
+
+    	// Sync legacy payment field with payment_type selection
+    	$("#id_payment_type").on("change", function () {
+    		var val = $(this).val();
+    		if (val === "paid") { $("#id_payment").val("paid"); }
+    		else { $("#id_payment").val("unpaid"); }
+    	});
+    });
+</script>

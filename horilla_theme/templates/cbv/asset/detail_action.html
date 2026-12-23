@@ -1,0 +1,90 @@
+{% load static i18n %}
+<div class="flex items-center gap-2 flex-wrap">
+
+    {# View Items #}
+    {% if perms.asset.change_asset and instance.quantity > 1 %}
+        <a
+            hx-get="{% url 'asset-item-bulk-edit' asset_id=instance.id %}"
+            hx-target="#relatedObjectModalBody"
+            data-toggle="oh-modal-toggle"
+            data-target="#relatedObjectModal"
+            onclick="event.stopPropagation()"
+            class="oh-btn oh-btn--light-bkg px-4 py-2 rounded-md text-xs flex items-center justify-center gap-2 transition duration-300"
+            title="{% trans 'View Items' %}"
+        >
+            <ion-icon name="list-outline"></ion-icon>
+            {% trans "View Items" %}
+        </a>
+    {% endif %}
+
+    {# Lifecycle #}
+    {% if perms.asset.view_asset %}
+        <a
+            data-toggle="oh-modal-toggle"
+            data-target="#genericModal"
+            hx-get="{{ instance.ledger_url }}"
+            hx-target="#genericModalBody"
+            class="oh-btn oh-btn--light-bkg px-4 py-2 rounded-md text-xs flex items-center justify-center gap-2 transition duration-300"
+            title="{% trans 'Asset Lifecycle' %}"
+        >
+            <ion-icon name="receipt-outline"></ion-icon>
+            {% trans "Lifecycle" %}
+        </a>
+    {% endif %}
+
+    {# Duplicate #}
+    {% if perms.asset.change_asset %}
+        <a
+            data-toggle="oh-modal-toggle"
+            data-target="#genericModal"
+            hx-get="{% url 'duplicate-asset' instance.id %}?{{pg}}"
+            hx-target="#genericModalBody"
+            class="oh-btn oh-btn--light-bkg px-4 py-2 rounded-md text-xs flex items-center justify-center gap-2 transition duration-300"
+            title="{% trans 'Duplicate' %}"
+        >
+            <ion-icon name="copy-outline"></ion-icon>
+            {% trans "Duplicate" %}
+        </a>
+    {% endif %}
+
+    {# Edit #}
+    {% if perms.asset.change_asset %}
+        <a
+            data-toggle="oh-modal-toggle"
+            data-target="#genericModal"
+            hx-get="{{ instance.get_update_url }}?{{ pg }}"
+            hx-target="#genericModalBody"
+            class="oh-btn oh-btn--light-bkg px-4 py-2 rounded-md text-xs flex items-center justify-center gap-2 transition duration-300"
+            title="{% trans 'Edit' %}"
+        >
+            <ion-icon name="create-outline"></ion-icon>
+            {% trans "Edit" %}
+        </a>
+    {% endif %}
+
+    {# Delete #}
+    {% if perms.asset.delete_asset %}
+        <form
+            hx-confirm="{% trans 'Do you want to delete this asset?' %}"
+            hx-post="{{ instance.get_delete_url }}?{{ request.GET.urlencode }}"
+            hx-target="#genericModalBody"
+        >
+            {% csrf_token %}
+            <button
+                type="submit"
+                class="oh-btn oh-btn--danger px-4 py-2 rounded-md text-xs flex items-center justify-center gap-2 transition duration-300"
+                title="{% trans 'Delete' %}"
+            >
+                <ion-icon name="trash-outline"></ion-icon>
+                {% trans "Delete" %}
+            </button>
+        </form>
+    {% endif %}
+</div>
+
+{% if request.GET.asset_info %}
+    <script>
+        $(".reload-record").click()
+        $("#reloadMessagesButton").click()
+    </script>
+{% endif %}

@@ -1,0 +1,8 @@
+{% load i18n static registration_tags %}
+<link rel="stylesheet" href="{% registration_css %}">
+{% include "initialize_database/_card_header.html" with step=4 %}
+<div class="rg rg-wz">
+    <h1 class="rg-wz__title">{% trans "Add Job Positions" %}</h1>
+    <p class="rg-wz__lead">{% trans "Job positions are the roles people hold, such as Developer or Accountant. Each one belongs to a department." %}</p>
+    {% include "initialize_database/horilla_job_position_form.html" %}
+</div>

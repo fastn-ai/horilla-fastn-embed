@@ -1,0 +1,489 @@
+{% load i18n %}
+{% load static %}
+{% load recruitmentfilters horillafilters %}
+{% get_company as theme_obj %}
+{% get_hq_company as hq_company %}
+
+<!DOCTYPE html>
+<html class="{% if request.session.theme == 'dark' %}dark{% endif %}">
+    <head>
+        <meta charset="UTF-8">
+        {# Public page: anyone can open it, so the theme is remembered in the browser (localStorage), falling back to the signed-in user's saved theme. Runs before first paint so there is no light flash. #}
+        <script>
+            (function () {
+                var stored = null;
+                try { stored = localStorage.getItem("horilla-public-theme"); } catch (e) {}
+                var dark = stored ? stored === "dark" : document.documentElement.classList.contains("dark");
+                document.documentElement.classList.toggle("dark", dark);
+                window.__horillaPublicDark = dark;
+            })();
+        </script>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link href="{% static 'horilla_theme/assets/css/tailwind.css' %}" rel="stylesheet">
+        <title>{{ hq_company.company|default:"Horilla" }}{% trans " - Open Recruitments" %}</title>
+        <link
+            rel="apple-touch-icon"
+            sizes="180x180"
+            href="{% if hq_company.icon %}{{hq_company.icon.url}} {% else %}{% static 'favicons/apple-touch-icon.png' %}{% endif %}"
+        >
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        >
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="32x32"
+            href="{% if hq_company.icon %}{{hq_company.icon.url}} {% else %}{% static 'favicons/favicon-32x32.png' %}{% endif %}"
+        >
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="16x16"
+            href="{% if hq_company.icon %}{{hq_company.icon.url}} {% else %}{% static 'favicons/favicon-16x16.png' %}{% endif %}"
+        >
+        <link
+            rel="stylesheet"
+            href="/static/horilla_theme/assets/css/global.css"
+        >
+        <link
+            rel="stylesheet"
+            href="/static/horilla_theme/assets/css/dark.css?v=53"
+        >
+        <link
+            rel="stylesheet"
+            href="/static/horilla_theme/assets/css/v1_styles.css"
+        >
+        <link
+            href="{% static 'cdn/googleapi/css/plus-jakarta-sans-font-style.css' %}"
+            rel="stylesheet"
+        >
+        <script src='{% static "horilla_theme/assets/js/tailwindcdn.js" %}'></script>
+        <script>
+            window.tailwind.config = {
+                theme: {
+                    colors: {
+                        white: '#FFFFFF',
+                        primary: {
+                            50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
+                            100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
+                            200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
+                            300: '{{ theme_obj.primary_300 | default:"#FCEDEB" }}',
+                            400: '{{ theme_obj.primary_400 | default:"#FBE5E1" }}',
+                            500: '{{ theme_obj.primary_500 | default:"#F7C8C1" }}',
+                            600: '{{ theme_obj.primary_600 | default:"#E54F38" }}',
+                            700: '{{ theme_obj.primary_700 | default:"#ce4732" }}',
+                            800: '{{ theme_obj.primary_800 | default:"#AC3B2A" }}',
+                            900: '{{ theme_obj.primary_900 | default:"#672419" }}',
+                        },
+                        brand: {
+                            50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
+                            100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
+                            200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
+                            300: '{{ theme_obj.primary_300 | default:"#FCEDEB" }}',
+                            400: '{{ theme_obj.primary_400 | default:"#FBE5E1" }}',
+                            500: '{{ theme_obj.primary_500 | default:"#F7C8C1" }}',
+                            600: '{{ theme_obj.primary_600 | default:"#E54F38" }}',
+                            700: '{{ theme_obj.primary_700 | default:"#ce4732" }}',
+                            800: '{{ theme_obj.primary_800 | default:"#AC3B2A" }}',
+                            900: '{{ theme_obj.primary_900 | default:"#672419" }}',
+                        },
+                        info: {
+                            50:  '#eaf6fc', 100: '#c9e8f7', 200: '#95d0ec', 300: '#5eb8e2',
+                            400: '#3aa6da', 500: '#2E9BD6', 600: '#2E9BD6', 700: '#2585b8',
+                            800: '#1f6d97', 900: '#184f6f',
+                        },
+                        dark: {
+                            50:  '{{ theme_obj.dark_50  | default:"#E6E6E6" }}',
+                            100: '{{ theme_obj.dark_100 | default:"#A8A8A8" }}',
+                            200: '{{ theme_obj.dark_200 | default:"#515151" }}',
+                            300: '{{ theme_obj.dark_300 | default:"#501C14" }}',
+                            400: '{{ theme_obj.dark_400 | default:"#64748B" }}',
+                            500: '{{ theme_obj.dark_500 | default:"#190906" }}',
+                            600: '{{ theme_obj.dark_600 | default:"#000000" }}',
+                        },
+                        secondary: {
+                            50:  '{{ theme_obj.secondary_50  | default:"#f8fafc" }}',
+                            100: '{{ theme_obj.secondary_100 | default:"#f1f5f9" }}',
+                            200: '{{ theme_obj.secondary_200 | default:"#e2e8f0" }}',
+                            300: '{{ theme_obj.secondary_300 | default:"#cbd5e1" }}',
+                            400: '{{ theme_obj.secondary_400 | default:"#FBE5E1" }}',
+                            500: '{{ theme_obj.secondary_500 | default:"#F7C8C1" }}',
+                            600: '{{ theme_obj.secondary_600 | default:"#E54F38" }}',
+                            700: '{{ theme_obj.secondary_700 | default:"#334155" }}',
+                            800: '{{ theme_obj.secondary_800 | default:"#1e293b" }}',
+                            900: '{{ theme_obj.secondary_900 | default:"#0f172a" }}',
+                        },
+                        success: {
+                            light: "#86efac",
+                            DEFAULT: "#22c55e",
+                            dark: "#15803d",
+                        },
+                        warning: {
+                            light: "#fde68a",
+                            DEFAULT: "#f59e0b",
+                            dark: "#b45309",
+                        },
+                        danger: {
+                            light: "#fca5a5",
+                            DEFAULT: "#ef4444",
+                            dark: "#b91c1c",
+                        },
+                    },
+                },
+            };
+        </script>
+    </head>
+
+    <body class="bg-white font-['Plus_Jakarta_Sans',_sans-serif]">
+        <script>document.body.classList.toggle("dark", !!window.__horillaPublicDark);</script>
+        {% if messages %}
+            <div class="oh-alert-container">
+                {% for message in messages %}
+                    <div class="oh-alert oh-alert--animated {{message.tags}}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Top bar -->
+        <header class="border-b border-secondary-200">
+            <div class="max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 py-5 flex items-center gap-3">
+                {% if request.user.is_authenticated %}
+                    <a
+                        href="{% if request.path not in request.META.HTTP_REFERER %}{{ request.META.HTTP_REFERER }}{% else %}/{% endif %}"
+                        class="me-1"
+                        title="{% trans 'Back' %}"
+                    >
+                        <ion-icon
+                            name="arrow-back-outline"
+                            class="text-dark-200"
+                            style="font-size: 22px"
+                        ></ion-icon>
+                    </a>
+                {% endif %}
+                <div class="w-12 h-12 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold overflow-hidden">
+                    {% if hq_company.icon %}
+                        <img src="{{ hq_company.icon.url }}" alt="" class="w-full h-full object-cover">
+                    {% else %}
+                        <span>{{ hq_company.company|default:"Horilla"|first|upper }}</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">
+                        {{ hq_company.company|default:"Horilla" }} {% trans "Careers" %}
+                    </h1>
+                    <p class="text-sm text-dark-100 leading-tight">
+                        {% trans "Open positions across our teams" %}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    id="publicThemeToggle"
+                    class="ml-auto w-10 h-10 shrink-0 rounded-full bg-primary-100 text-primary-600 hover:bg-primary-600 hover:text-white flex items-center justify-center [transition:.2s]"
+                    title="{% trans 'Switch between light and dark mode' %}"
+                    aria-label="{% trans 'Toggle theme' %}"
+                    data-session-theme="{{ request.session.theme|default:'light' }}"
+                    data-authenticated="{% if request.user.is_authenticated %}1{% else %}0{% endif %}"
+                >
+                    <i class="fa-solid fa-moon" data-theme-icon></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 py-8">
+            <!-- Page heading + search/filter -->
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
+                <div>
+                    <h2 class="text-3xl font-extrabold">{% trans "Open Job Listings" %}</h2>
+                    <p class="text-sm text-dark-100 mt-1">
+                        <span id="visibleCount">{{ recruitments|length }}</span>
+                        {% trans "of" %}
+                        <span id="totalCount">{{ recruitments|length }}</span>
+                        {% trans "open recruitments" %}
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                        <input
+                            type="text"
+                            id="jobSearchInput"
+                            placeholder="{% trans 'Search by title, role or company' %}"
+                            class="ps-9 pe-4 py-2.5 w-72 max-w-full border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                        >
+                    </div>
+                    <div class="relative">
+                        <button
+                            type="button"
+                            id="jobFilterBtn"
+                            class="flex items-center gap-2 px-4 py-2.5 border border-secondary-200 rounded-lg text-sm font-medium hover:bg-secondary-50 [transition:.2s]"
+                        >
+                            <i class="fa-solid fa-sliders text-dark-100"></i>
+                            {% trans "Filter" %}
+                        </button>
+                        <div
+                            id="jobFilterPanel"
+                            class="hidden absolute right-0 mt-2 w-44 bg-white border border-secondary-200 rounded-lg shadow-lg py-1 z-10"
+                        >
+                            <button type="button" data-status-option="all" class="job-status-option w-full text-left px-4 py-2 text-sm hover:bg-secondary-50 bg-primary-100">
+                                {% trans "All statuses" %}
+                            </button>
+                            <button type="button" data-status-option="open" class="job-status-option w-full text-left px-4 py-2 text-sm hover:bg-secondary-50">
+                                {% trans "Open" %}
+                            </button>
+                            <button type="button" data-status-option="closing" class="job-status-option w-full text-left px-4 py-2 text-sm hover:bg-secondary-50">
+                                {% trans "Closing soon" %}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if recruitments %}
+                <div id="jobCardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {% for recruitment in recruitments %}
+                        <div
+                            class="job-card border border-secondary-200 rounded-2xl p-6 hover:border-primary-600 hover:shadow-lg [transition:.2s]"
+                            data-search="{{ recruitment.title|lower }} {{ recruitment.company_id|lower }} {% for job_position in recruitment.open_positions.all %}{{ job_position.job_position|lower }} {% endfor %}"
+                            data-status="{% if recruitment|is_closing_soon %}closing{% else %}open{% endif %}"
+                        >
+                            <div class="flex items-start justify-between gap-4 pb-4">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-11 h-11 shrink-0 rounded-full bg-primary-200 text-primary-800 flex items-center justify-center font-bold text-sm">
+                                        {{ recruitment.title|title_initials }}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="font-bold text-base truncate">{{ recruitment.title }}</h3>
+                                        <p class="text-sm text-dark-100 truncate">
+                                            {% for job_position in recruitment.open_positions.all %}
+                                                {{ job_position.job_position }}{% if not forloop.last %}, {% endif %}
+                                            {% endfor %}
+                                        </p>
+                                    </div>
+                                </div>
+                                {% if recruitment|is_closing_soon %}
+                                    <span class="shrink-0 bg-warning-light text-warning-dark text-xs font-semibold px-3 py-1 rounded-full">
+                                        {% trans "Closing soon" %}
+                                    </span>
+                                {% else %}
+                                    <span class="shrink-0 bg-success-light text-success-dark text-xs font-semibold px-3 py-1 rounded-full">
+                                        {% trans "Open" %}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <hr class="border-secondary-200">
+
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-3 py-4">
+                                <div>
+                                    <p class="text-xs text-dark-100 mb-1">{% trans "Company" %}</p>
+                                    <p class="text-sm font-semibold">{{ recruitment.company_id }}</p>
+                                </div>
+                                {% if recruitment.company_id.city or recruitment.company_id.country %}
+                                    <div>
+                                        <p class="text-xs text-dark-100 mb-1">{% trans "Location" %}</p>
+                                        <p class="text-sm font-semibold">
+                                            {{ recruitment.company_id.city }}{% if recruitment.company_id.city and recruitment.company_id.country %}, {% endif %}{{ recruitment.company_id.country }}
+                                        </p>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <p class="text-xs text-dark-100 mb-1">{% trans "Vacancies" %}</p>
+                                    <p class="text-sm font-semibold">
+                                        {% blocktrans with count=recruitment.vacancy %}{{ count }} openings{% endblocktrans %}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {% if perms.recruitment.view_recruitment %}
+                                <div class="flex items-center justify-between text-xs text-dark-100 mb-2">
+                                    <span>
+                                        {% blocktrans with applied=recruitment.candidate.all|length capacity=recruitment.vacancy %}{{ applied }} applied of {{ capacity }} capacity{% endblocktrans %}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <i class="fa-regular fa-clock"></i>
+                                        {{ recruitment.created_at|timesince }}
+                                    </span>
+                                </div>
+                                <div class="w-full bg-secondary-100 rounded-full h-1.5 mb-4">
+                                    <div
+                                        class="bg-primary-600 h-1.5 rounded-full"
+                                        style="width: {{ recruitment.candidate.all|length|percentage:recruitment.vacancy }}%"
+                                    >
+                                    </div>
+                                </div>
+                            {% else %}
+                                <div class="text-xs text-dark-100 mb-4">
+                                    {{ recruitment.start_date }}{% if recruitment.end_date %} - {{ recruitment.end_date }}{% endif %}
+                                </div>
+                            {% endif %}
+
+                            <hr class="border-secondary-200 mb-4">
+
+                            <div class="flex items-center justify-between gap-3">
+                                <button
+                                    class="toggleSidemenu px-6 py-2.5 border border-secondary-300 rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:bg-secondary-50 [transition:.2s]"
+                                    data-target="#activitySidebar"
+                                    hx-get="{% url 'recruitment-details' recruitment.id %}"
+                                    hx-target="#commentContainer"
+                                    onclick="sidebarToggle()"
+                                >
+                                    {% trans "View details" %}
+                                </button>
+                                <a
+                                    href="{% url 'application-form' %}?recruitmentId={{ recruitment.id }}"
+                                    target="_blank"
+                                    class="px-6 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-primary-800 [transition:.2s]"
+                                >
+                                    {# context: this is "apply for a job", not "apply a filter" #}
+                                    {% trans "Apply" context "job application" %}
+                                    <i class="fa-solid fa-arrow-right transform -rotate-45"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <p id="jobNoResults" class="hidden text-center text-dark-100 text-sm py-16">
+                    {% trans "No open positions match your search." %}
+                </p>
+            {% else %}
+                <p class="text-center text-dark-100 text-sm py-16">
+                    {% trans "There are no open positions right now. Please check back soon." %}
+                </p>
+            {% endif %}
+        </main>
+
+        <!-- Job Details1 -->
+        <div class="sidebarModal overflow-hidden overflow-y-auto" id="sidebarModal">
+            <div class="pt-7"></div>
+            <!--sidecont-->
+        </div>
+
+        <div
+            id="sidebarBackdrop"
+            class="hidden fixed inset-0 bg-dark-600/50 z-[999]"
+            onclick="sidebarToggle()"
+        >
+        </div>
+
+        <div class="oh-activity-sidebar bg-white" id="activitySidebar" style="z-index: 1000">
+            <div
+                class="oh-activity-sidebar__body leading-relaxed"
+                id="commentContainer"
+                style="height: 100%; overflow: hidden;"
+            >
+            </div>
+        </div>
+
+        <script type="module" src="{% static 'images/ionicons/ui_icons/ionicons/ionicons.esm.js' %}"></script>
+        <script src="{% static 'htmx/htmx.min.js' %}"></script>
+
+        <script>
+            function sidebarToggle() {
+                // Toggle any sidebar based on data-sidebar attribute
+                    const sidebar = document.getElementById("activitySidebar");
+                    const backdrop = document.getElementById("sidebarBackdrop");
+                    if (sidebar) {
+                        sidebar.classList.toggle("oh-activity-sidebar--show");
+                    }
+                    if (backdrop) {
+                        backdrop.classList.toggle("hidden");
+                    }
+            }
+
+            // Light / dark switch. Public page, so the choice lives in localStorage; a signed-in user's
+            // saved theme is kept in step so the rest of the app opens in the same mode.
+            (function () {
+                var btn = document.getElementById("publicThemeToggle");
+                if (!btn) return;
+                var icon = btn.querySelector("[data-theme-icon]");
+                function paint(dark) {
+                    var root = document.documentElement;
+                    root.classList.add("theme-switching");
+                    root.classList.toggle("dark", dark);
+                    document.body.classList.toggle("dark", dark);
+                    void root.offsetWidth;
+                    requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove("theme-switching"); }); });
+                    if (icon) {
+                        icon.classList.toggle("fa-moon", !dark);
+                        icon.classList.toggle("fa-lightbulb", dark);
+                    }
+                    btn.setAttribute("aria-pressed", dark ? "true" : "false");
+                }
+                paint(document.documentElement.classList.contains("dark"));
+                btn.addEventListener("click", function () {
+                    var dark = !document.documentElement.classList.contains("dark");
+                    paint(dark);
+                    try { localStorage.setItem("horilla-public-theme", dark ? "dark" : "light"); } catch (e) {}
+                    if (btn.dataset.authenticated === "1" && (btn.dataset.sessionTheme === "dark") !== dark) {
+                        fetch("{% url 'toggle_theme' %}", {
+                            method: "POST",
+                            headers: { "X-CSRFToken": "{{ csrf_token }}", "X-Requested-With": "XMLHttpRequest" },
+                        }).then(function (r) { if (r.status === 204) btn.dataset.sessionTheme = dark ? "dark" : "light"; }).catch(function () {});
+                    }
+                });
+            })();
+
+            document.addEventListener("DOMContentLoaded", function () {
+                const searchInput = document.getElementById("jobSearchInput");
+                const filterBtn = document.getElementById("jobFilterBtn");
+                const filterPanel = document.getElementById("jobFilterPanel");
+                const statusOptions = document.querySelectorAll(".job-status-option");
+                const cards = document.querySelectorAll(".job-card");
+                const visibleCountEl = document.getElementById("visibleCount");
+                const noResultsEl = document.getElementById("jobNoResults");
+                let activeStatus = "all";
+
+                function applyFilters() {
+                    const query = (searchInput?.value || "").toLowerCase().trim();
+                    let visible = 0;
+                    cards.forEach(function (card) {
+                        const haystack = card.dataset.search || "";
+                        const status = card.dataset.status || "open";
+                        const matchesQuery = !query || haystack.includes(query);
+                        const matchesStatus = activeStatus === "all" || status === activeStatus;
+                        const show = matchesQuery && matchesStatus;
+                        card.style.display = show ? "" : "none";
+                        if (show) {
+                            visible += 1;
+                        }
+                    });
+                    if (visibleCountEl) {
+                        visibleCountEl.textContent = visible;
+                    }
+                    if (noResultsEl) {
+                        noResultsEl.classList.toggle("hidden", visible !== 0);
+                    }
+                }
+
+                if (searchInput) {
+                    searchInput.addEventListener("input", applyFilters);
+                }
+
+                if (filterBtn && filterPanel) {
+                    filterBtn.addEventListener("click", function (event) {
+                        event.stopPropagation();
+                        filterPanel.classList.toggle("hidden");
+                    });
+                    document.addEventListener("click", function () {
+                        filterPanel.classList.add("hidden");
+                    });
+                }
+
+                statusOptions.forEach(function (option) {
+                    option.addEventListener("click", function () {
+                        activeStatus = option.dataset.statusOption;
+                        statusOptions.forEach(function (opt) {
+                            opt.classList.remove("bg-primary-100");
+                        });
+                        option.classList.add("bg-primary-100");
+                        filterPanel.classList.add("hidden");
+                        applyFilters();
+                    });
+                });
+            });
+        </script>
+    </body>
+</html>

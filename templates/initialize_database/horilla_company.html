@@ -1,0 +1,53 @@
+{% load i18n static registration_tags %}
+<link rel="stylesheet" href="{% registration_css %}">
+{% include "initialize_database/_card_header.html" with step=2 %}
+<div class="rg rg-wz">
+    <h1 class="rg-wz__title">{% trans "Tell Us About Your Company" %}</h1>
+    <p class="rg-wz__lead">{% trans "The basic details of your organisation. You can change them later in Configuration." %}</p>
+    <form hx-post="{% url 'initialize-database-company' %}" hx-target="#ohAuthCard" hx-encoding="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="rg-scroll" tabindex="0" aria-label="{% trans 'Company details' %}">
+            {% if form.non_field_errors %}<p class="rg-error">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+            <div class="rg-grid">
+                {% trans "Company name" as l %}
+                {% include "initialize_database/_input.html" with id="id_company" name="company" label=l value=form.company.value required=True span=True maxlength="50" error=form.company.errors.0 %}
+                <div class="rg-field rg-span">
+                    <label for="id_address" class="rg-label">{% trans "Address" %} <span class="rg-req" aria-hidden="true">*</span></label>
+                    <textarea id="id_address" name="address" class="rg-input rg-textarea rg-textarea--sm" rows="2" maxlength="255" required{% if form.address.errors %} aria-invalid="true"{% endif %}>{{ form.address.value|default:'' }}</textarea>
+                    {% if form.address.errors %}<p class="rg-error">{{ form.address.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="rg-field">
+                    <label for="id_country" class="rg-label">{% trans "Country" %} <span class="rg-req" aria-hidden="true">*</span></label>
+                    <select name="country" id="id_country" required class="rg-select" data-selected="{{ form.country.value|default:'' }}"></select>
+                    {% if form.country.errors %}<p class="rg-error">{{ form.country.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="rg-field">
+                    <label for="id_state" class="rg-label">{% trans "State" %} <span class="rg-req" aria-hidden="true">*</span></label>
+                    <select name="state" id="id_state" required class="rg-select" data-selected="{{ form.state.value|default:'' }}"></select>
+                    {% if form.state.errors %}<p class="rg-error">{{ form.state.errors.0 }}</p>{% endif %}
+                </div>
+                {% trans "City" as l %}
+                {% include "initialize_database/_input.html" with id="id_city" name="city" label=l value=form.city.value required=True maxlength="50" error=form.city.errors.0 %}
+                {% trans "Zip code" as l %}
+                {% include "initialize_database/_input.html" with id="id_zip" name="zip" label=l value=form.zip.value required=True maxlength="20" error=form.zip.errors.0 %}
+                <div class="rg-field">
+                    <label for="id_icon" class="rg-label">{% trans "Logo" %} <span class="rg-opt">{% trans "Optional" %}</span></label>
+                    <input type="file" id="id_icon" name="icon" class="rg-input rg-file" accept=".jpg,.jpeg,.png,.webp,.svg">
+                    <p class="rg-hint">{% trans "PNG, JPG, WebP or SVG, up to 5 MB." %}</p>
+                    {% if form.icon.errors %}<p class="rg-error">{{ form.icon.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="rg-field">
+                    <span class="rg-label">{% trans "Head office" %}</span>
+                    <label class="rg-check rg-check--inline">
+                        <input type="checkbox" name="hq" {% if form.hq.value or form.hq.value is None %}checked{% endif %}>
+                        <span><span class="rg-check__label">{% trans "This is the head office" %}</span></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="rg-actions rg-actions--wizard">
+            <div class="rg-actions__lead"><p class="rg-fine">{% registration_applies as step_reg_on %}{% if step_reg_on %}{% trans "Step 2 of 5." %}{% else %}{% trans "Step 2 of 4." %}{% endif %}</p></div>
+            <button type="submit" class="rg-btn rg-btn--primary">{% trans "Save And Continue" %}</button>
+        </div>
+    </form>
+</div>

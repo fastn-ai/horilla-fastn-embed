@@ -1,0 +1,746 @@
+{% comment %} {% extends 'candidate/application_form_component.html' %}  {% endcomment %}
+{% block content %}
+{% load static %} {% load i18n horillafilters recruitmentfilters %}
+
+{% load basefilters %}
+{% get_company as theme_obj %}
+{% get_hq_company as hq_company %}
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="{% static 'horilla_theme/assets/css/tailwind.css' %}" rel="stylesheet">
+    {# Same theme as the open-recruitments page: its light/dark choice is kept in localStorage (public page, no login), falling back to a signed-in user's saved theme. Applied before first paint. #}
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem("horilla-public-theme"); } catch (e) {}
+            var dark = stored ? stored === "dark" : {% if request.session.theme == 'dark' %}true{% else %}false{% endif %};
+            document.documentElement.classList.toggle("dark", dark);
+            window.__horillaPublicDark = dark;
+        })();
+    </script>
+    <title>{% trans "Application Form" %}{% if recruitment %} - {{ recruitment.title }}{% endif %}</title>
+    <link
+        rel="apple-touch-icon"
+        sizes="180x180"
+        href="{% if hq_company.icon %}{{hq_company.icon.url}} {% else %}{% static 'favicons/apple-touch-icon.png' %}{% endif %}"
+    />
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="32x32"
+        href="{% if hq_company.icon %}{{hq_company.icon.url}} {% else %}{% static 'favicons/favicon-32x32.png' %}{% endif %}"
+    />
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="16x16"
+        href="{% if hq_company.icon %}{{hq_company.icon.url}} {% else %}{% static 'favicons/favicon-16x16.png' %}{% endif %}"
+    />
+    <link href="{% static 'cdn/select2/css/select2.min.css' %}" rel="stylesheet">
+    <link
+        rel="stylesheet"
+        href="/static/horilla_theme/assets/css/global.css"
+    />
+    <link
+        rel="stylesheet"
+        href="/static/horilla_theme/assets/css/dark.css?v=53"
+    >
+    <link
+        rel="stylesheet"
+        href="/static/horilla_theme/assets/css/v1_styles.css"
+    >
+    <link
+        href="{% static 'cdn/googleapi/css/plus-jakarta-sans-font-style.css' %}"
+        rel="stylesheet"
+    >
+    <script src="{% static "horilla_theme/assets/js/tailwindcdn.js" %}"></script>
+    <script>
+        window.tailwind.config = {
+            theme: {
+                colors: {
+                    white: '#FFFFFF',
+                    primary: {
+                        50:  '{{ theme_obj.primary_50  | default:"#f6f6f6" }}',
+                        100: '{{ theme_obj.primary_100 | default:"#FFF5F1" }}',
+                        200: '{{ theme_obj.primary_200 | default:"#FEF6F5" }}',
+                        300: '{{ theme_obj.primary_300 | default:"#FCEDEB" }}',
+                        400: '{{ theme_obj.primary_400 | default:"#FBE5E1" }}',
+                        500: '{{ theme_obj.primary_500 | default:"#F7C8C1" }}',
+                        600: '{{ theme_obj.primary_600 | default:"#E54F38" }}',
+                        700: '{{ theme_obj.primary_700 | default:"#ce4732" }}',
+                        800: '{{ theme_obj.primary_800 | default:"#AC3B2A" }}',
+                        900: '{{ theme_obj.primary_900 | default:"#672419" }}',
+                    },
+                    info: {
+                        50:  '#eaf6fc', 100: '#c9e8f7', 200: '#95d0ec', 300: '#5eb8e2',
+                        400: '#3aa6da', 500: '#2E9BD6', 600: '#2E9BD6', 700: '#2585b8',
+                        800: '#1f6d97', 900: '#184f6f',
+                    },
+                    dark: {
+                        50:  '{{ theme_obj.dark_50  | default:"#E6E6E6" }}',
+                        100: '{{ theme_obj.dark_100 | default:"#A8A8A8" }}',
+                        200: '{{ theme_obj.dark_200 | default:"#515151" }}',
+                        300: '{{ theme_obj.dark_300 | default:"#501C14" }}',
+                        400: '{{ theme_obj.dark_400 | default:"#64748B" }}',
+                        500: '{{ theme_obj.dark_500 | default:"#190906" }}',
+                        600: '{{ theme_obj.dark_600 | default:"#000000" }}',
+                    },
+                    secondary: {
+                        50:  '{{ theme_obj.secondary_50  | default:"#f8fafc" }}',
+                        100: '{{ theme_obj.secondary_100 | default:"#f1f5f9" }}',
+                        200: '{{ theme_obj.secondary_200 | default:"#e2e8f0" }}',
+                        300: '{{ theme_obj.secondary_300 | default:"#cbd5e1" }}',
+                        400: '{{ theme_obj.secondary_400 | default:"#FBE5E1" }}',
+                        500: '{{ theme_obj.secondary_500 | default:"#F7C8C1" }}',
+                        600: '{{ theme_obj.secondary_600 | default:"#E54F38" }}',
+                        700: '{{ theme_obj.secondary_700 | default:"#334155" }}',
+                        800: '{{ theme_obj.secondary_800 | default:"#1e293b" }}',
+                        900: '{{ theme_obj.secondary_900 | default:"#0f172a" }}',
+                    },
+                    success: { light: "#86efac", DEFAULT: "#22c55e", dark: "#15803d" },
+                    warning: { light: "#fde68a", DEFAULT: "#f59e0b", dark: "#b45309" },
+                    danger:  { light: "#fca5a5", DEFAULT: "#ef4444", dark: "#b91c1c" },
+                },
+            },
+        };
+    </script>
+    <style>
+        .overflow-y-auto {
+            overflow-y: auto !important;
+        }
+        .oh-select-2 {
+            padding-left: 30px !important;
+            height: 42px !important;
+            border: 1px solid {{ theme_obj.secondary_200|default:"#e2e8f0" }} !important;
+            border-radius: 0.5rem !important;
+            font-size: 0.875rem !important;
+        }
+        .oh-select-2:focus,
+        .oh-select-2:focus-visible {
+            outline: none;
+            border-color: {{ theme_obj.primary_600|default:"#E54F38" }} !important;
+        }
+        .select2-container .select2-selection__rendered {
+            padding-left: 35px !important;
+        }
+        .select2-container--default .select2-selection--single {
+            border: 1px solid {{ theme_obj.secondary_200|default:"#e2e8f0" }} !important;
+            border-radius: 0.5rem !important;
+            height: 42px !important;
+            display: flex;
+            align-items: center;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 42px !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 40px !important;
+        }
+        .select2-container--open .select2-selection {
+            border-color: {{ theme_obj.primary_600|default:"#E54F38" }} !important;
+        }
+        #id_gender,
+        #id_referral_source {
+            width: 100%;
+            padding: 0.625rem 1rem 0.625rem 2.5rem;
+            border: 1px solid {{ theme_obj.secondary_200|default:"#e2e8f0" }};
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            background-color: #fff;
+            transition: border-color .2s;
+        }
+        body.dark #id_gender,
+        body.dark #id_referral_source {
+            background-color: #1a1a1a;
+            color: #dfdfdf;
+            border-color: #555555;
+        }
+        body.dark .oh-select-2,
+        body.dark .select2-container--default .select2-selection--single {
+            background-color: #1a1a1a !important;
+            border-color: #555555 !important;
+        }
+        body.dark .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #dfdfdf;
+        }
+        #id_gender:focus,
+        #id_gender:focus-visible,
+        #id_referral_source:focus,
+        #id_referral_source:focus-visible {
+            outline: none;
+            border-color: {{ theme_obj.primary_600|default:"#E54F38" }};
+        }
+    </style>
+    {% trans "Choose or Drop a File Here" as hz_drop_single %}
+    {% trans "Choose or Drop Files Here" as hz_drop_multiple %}
+    {% trans "Remove" as hz_drop_remove %}
+    <script>
+        window.HZ_FILE_DROP_I18N = {
+            single: "{{ hz_drop_single|escapejs }}",
+            multiple: "{{ hz_drop_multiple|escapejs }}",
+            remove: "{{ hz_drop_remove|escapejs }}"
+        };
+    </script>
+    <script src="/static/horilla_theme/assets/js/file_dropzone.js?v=1" defer></script>
+</head>
+
+<script src="{% static '/jquery/ajax.js' %}"></script>
+<script src="{% static '/jquery/jquery.min.js' %}"></script>
+<body class="bg-secondary-50 font-['Plus_Jakarta_Sans',_sans-serif]">
+    <script>document.body.classList.toggle("dark", !!window.__horillaPublicDark);</script>
+
+    <!-- Top bar -->
+    <header class="bg-white border-b border-secondary-200">
+        <div class="{% if resume %}max-w-[1580px]{% else %}max-w-7xl{% endif %} mx-auto px-6 sm:px-10 lg:px-16 py-5 flex items-center gap-3">
+            <a
+                href="{% url 'open-recruitments' %}"
+                class="me-1 w-9 h-9 flex items-center justify-center rounded-full text-dark-200 hover:bg-secondary-100 [transition:.2s]"
+                title="{% trans 'Back to listings' %}"
+            >
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div class="w-12 h-12 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold overflow-hidden">
+                {% if hq_company.icon %}
+                    <img src="{{ hq_company.icon.url }}" alt="" class="w-full h-full object-cover">
+                {% else %}
+                    <span>{{ hq_company.company|default:"Horilla"|first|upper }}</span>
+                {% endif %}
+            </div>
+            <div>
+                <h1 class="text-xl font-bold leading-tight">
+                    {{ hq_company.company|default:"Horilla" }} {% trans "Careers" %}
+                </h1>
+                <p class="text-sm text-dark-100 leading-tight">
+                    {% trans "Open positions across our teams" %}
+                </p>
+            </div>
+            <button
+                type="button"
+                id="publicThemeToggle"
+                class="ml-auto w-10 h-10 shrink-0 rounded-full bg-primary-100 text-primary-600 hover:bg-primary-600 hover:text-white flex items-center justify-center [transition:.2s]"
+                title="{% trans 'Switch between light and dark mode' %}"
+                aria-label="{% trans 'Toggle theme' %}"
+                data-session-theme="{{ request.session.theme|default:'light' }}"
+                data-authenticated="{% if request.user.is_authenticated %}1{% else %}0{% endif %}"
+            >
+                <i class="fa-solid fa-moon" data-theme-icon></i>
+            </button>
+        </div>
+    </header>
+    <script>
+        (function () {
+            var btn = document.getElementById("publicThemeToggle");
+            if (!btn) return;
+            var icon = btn.querySelector("[data-theme-icon]");
+            function paint(dark) {
+                var root = document.documentElement;
+                root.classList.add("theme-switching");
+                root.classList.toggle("dark", dark);
+                document.body.classList.toggle("dark", dark);
+                void root.offsetWidth;
+                requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove("theme-switching"); }); });
+                if (icon) {
+                    icon.classList.toggle("fa-moon", !dark);
+                    icon.classList.toggle("fa-lightbulb", dark);
+                }
+                btn.setAttribute("aria-pressed", dark ? "true" : "false");
+            }
+            paint(document.documentElement.classList.contains("dark"));
+            btn.addEventListener("click", function () {
+                var dark = !document.documentElement.classList.contains("dark");
+                paint(dark);
+                try { localStorage.setItem("horilla-public-theme", dark ? "dark" : "light"); } catch (e) {}
+                if (btn.dataset.authenticated === "1" && (btn.dataset.sessionTheme === "dark") !== dark) {
+                    fetch("{% url 'toggle_theme' %}", {
+                        method: "POST",
+                        headers: { "X-CSRFToken": "{{ csrf_token }}", "X-Requested-With": "XMLHttpRequest" },
+                    }).then(function (r) { if (r.status === 204) btn.dataset.sessionTheme = dark ? "dark" : "light"; }).catch(function () {});
+                }
+            });
+        })();
+    </script>
+
+    {% if messages %}
+        <div class="oh-alert-container">
+            {% for message in messages %}
+                <div class="oh-alert oh-alert--animated {{message.tags}}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="{% if resume %}max-w-[1580px]{% else %}max-w-7xl{% endif %} mx-auto px-6 sm:px-10 lg:px-16 py-8">
+        <!-- Page heading -->
+        <div class="mb-8">
+            <h2 class="text-3xl font-extrabold">{% trans "Application Form" %}</h2>
+            {% if recruitment %}
+                <div class="flex items-center gap-3 mt-2">
+                    <div class="w-9 h-9 shrink-0 rounded-full bg-primary-200 text-primary-800 flex items-center justify-center font-bold text-xs">
+                        {{ recruitment.title|title_initials }}
+                    </div>
+                    <p class="text-sm text-dark-100">
+                        {% trans "Applying for" %}
+                        <span class="font-semibold text-dark-200">{{ recruitment.title }}</span>
+                        {% trans "at" %}
+                        <span class="font-semibold text-dark-200">{{ recruitment.company_id }}</span>
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="grid grid-cols-1 {% if resume %}lg:grid-cols-[repeat(15,minmax(0,1fr))]{% else %}lg:grid-cols-12{% endif %} gap-6 items-start">
+            <!-- Left: resume preview or job description -->
+            <div class="{% if resume %}lg:col-span-7{% else %}lg:col-span-4{% endif %} lg:sticky lg:top-8 bg-white border border-secondary-200 rounded-2xl p-6">
+                <div>
+                    {% if resume %}
+                        <div class="sticky">
+                            <iframe style="width: 100%;height:90vh" height="100" src="{{ resume.file.url }}" frameborder="0"></iframe>
+                        </div>
+                        <input
+                            type="hidden"
+                            id="matching_resume"
+                            data-value="{{ resume.file.url }}"
+                            data-id="{{ resume.id }}"
+                            name="initial_resume"
+                            value="{{ resume.file.url }}"
+                        >
+                    {% else %}
+                        <h4 class="font-bold text-base mb-3">{% trans "About the role" %}</h4>
+                        {% if recruitment.description %}
+                            <div class="text-sm text-dark-200 leading-relaxed">{{ recruitment.description|sanitize_html }}</div>
+                        {% else %}
+                            <p class="text-sm text-dark-100 italic">{% trans "No description provided for this role." %}</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right: application form -->
+            <form class="lg:col-span-8 bg-white border border-secondary-200 rounded-2xl" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="name">{% trans "Name" context "person" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-user absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="text" id="name" name="name" required
+                                    placeholder="{% trans 'Enter your name' %}"
+                                    value="{{ form.name.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.name.errors}}
+                        </div>
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="email">{% trans "Email" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-envelope absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="email" id="email" name="email" required
+                                    placeholder="{% trans 'e.g. janedoe@example.com' %}"
+                                    value="{{ form.email.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.email.errors}}
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5" for="mobile">{% trans "Phone" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-phone absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="text" id="mobile" name="mobile" required
+                                    placeholder="{% trans 'e.g. +1 245 999 999' %}"
+                                    value="{{ form.mobile.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.mobile.errors}}
+                        </div>
+                        <div>
+                            <input type="text" name="recruitment_id" hidden value="{{recruitment.id}}">
+                            <label class="block text-sm font-medium mb-1.5" for="recuitment">{% trans "Choose Job Position" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-briefcase absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm z-10 pointer-events-none"></i>
+                                <select name="job_position_id" class="oh-select-2 w-full">
+                                    {% for job in recruitment.open_positions.all %}
+                                        <option value="{{job.id}}">{{job.job_position}}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5" for="portfolio">{% trans "Portfolio" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-folder-open absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="text" id="portfolio" name="portfolio"
+                                    placeholder="{% trans 'e.g. https://www.linktoportfolio.com/' %}"
+                                    value="{{ form.portfolio.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.portfolio.errors}}
+                        </div>
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="id_gender">{% trans "Gender" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-circle-dot absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm z-10 pointer-events-none"></i>
+                                {{form.gender}}
+                            </div>
+                            {{form.gender.errors}}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="required-star block text-sm font-medium mb-1.5" for="address">{% trans "Address" %}</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-location-dot absolute left-3 top-3 text-dark-100 text-sm"></i>
+                            <textarea
+                                id="address" name="address" required rows="3"
+                                placeholder="{% trans 'Enter your address' %}"
+                                class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                            >{{ form.address.value|default:'' }}</textarea>
+                        </div>
+                        {{form.address.errors}}
+                    </div>
+
+                    <div class="p-5 rounded-xl bg-secondary-50 border border-secondary-100 mb-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Profile Image Upload -->
+                            <div>
+                                <label class="{% if not recruitment.optional_profile_image %}required-star{% endif %} block text-sm font-medium mb-1.5">{% trans "Profile Image" %}</label>
+                                <label for="profileImageUpload"
+                                    class="bg-white flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-secondary-200 rounded-lg cursor-pointer hover:border-primary-600 [transition:.2s]">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fa-solid fa-arrow-up-from-bracket text-xl mb-2 text-dark-100"></i>
+                                        <p class="text-sm font-semibold text-dark-200">{% trans "Upload photo" %}</p>
+                                        <p class="text-xs text-dark-100">{% trans "JPG, PNG up to 5MB" %}</p>
+                                    </div>
+                                    <input id="profileImageUpload" type="file" name="profile"
+                                        class="hidden" accept=".jpg, .jpeg, .png"/>
+                                </label>
+                                <div id="profile-errors">{{form.profile.errors}}</div>
+
+                                <!-- Preview image -->
+                                <div id="imagePreview" class="mt-4 hidden">
+                                    <img src="" alt="{% trans 'Image Preview' %}"
+                                        class="w-32 h-32 object-cover rounded-lg border border-secondary-200" />
+                                </div>
+                            </div>
+
+                            <!-- Resume Upload -->
+                            <div>
+                                <label class="{% if not recruitment.optional_resume %}required-star{% endif %} block text-sm font-medium mb-1.5">{% trans "Resume" %}</label>
+                                <label for="resumeUpload"
+                                    class="bg-white flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-secondary-200 rounded-lg cursor-pointer hover:border-primary-600 [transition:.2s]">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fa-solid fa-file-pdf text-xl mb-2 text-dark-100"></i>
+                                        <p class="text-sm font-semibold text-dark-200">{% if form.resume.value %}{% trans "Replace PDF" %}{% else %}{% trans "Upload PDF" %}{% endif %}</p>
+                                        <p class="text-xs text-dark-100">{% trans "Up to 5MB" %}</p>
+                                    </div>
+                                    <input id="resumeUpload" name="resume" type="file" accept="application/pdf"
+                                        class="hidden"/>
+                                </label>
+                                <div id="resume-errors">{{form.resume.errors}}</div>
+
+                                <!-- PDF file name preview -->
+                                {% if resume %}
+                                    <div id="pdfPreview" class="mt-4 flex items-center gap-2 text-sm text-dark-200">
+                                        <i class="fa-solid fa-file-pdf text-primary-600"></i>
+                                        <span id="pdfFileName">{{ resume.file.name }}</span>
+                                    </div>
+                                {% else %}
+                                    <div id="pdfPreview" class="mt-4 flex items-center gap-2 text-sm text-dark-200 hidden">
+                                        <i class="fa-solid fa-file-pdf text-primary-600"></i>
+                                        <span id="pdfFileName"></span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="id_country">{% trans "Country" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-globe absolute left-3 top-3 text-dark-100 text-sm z-10 pointer-events-none"></i>
+                                <select name="country" id="id_country" required class="oh-select oh-select-2" data-selected="{{ form.country.value|default:'' }}">
+                                </select>
+                                {{form.country.errors}}
+                            </div>
+                        </div>
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="id_state">{% trans "State" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-map absolute left-3 top-3 text-dark-100 text-sm z-10 pointer-events-none"></i>
+                                <select name="state" id="id_state" required class="oh-select oh-select-2" data-selected="{{ form.state.value|default:'' }}">
+                                </select>
+                                {{form.state.errors}}
+                            </div>
+                        </div>
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="city">{% trans "City" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-city absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="text" id="city" required name="city"
+                                    placeholder="{% trans 'e.g. New York' %}"
+                                    value="{{ form.city.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.city.errors}}
+                        </div>
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="zip">{% trans "Zip Code" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-location-dot absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="text" id="zip" required name="zip"
+                                    placeholder="{% trans 'e.g. 12345' %}"
+                                    value="{{ form.zip.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.zip.errors}}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="required-star block text-sm font-medium mb-1.5" for="id_referral_source">{% trans "How Did You Hear About Us?" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-bullhorn absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm z-10 pointer-events-none"></i>
+                                {{form.referral_source}}
+                            </div>
+                            {{form.referral_source.errors}}
+                        </div>
+                        <div id="referral_source_other_wrap" class="hidden">
+                            <label class="required-star block text-sm font-medium mb-1.5" for="referral_source_other">{% trans "Please Specify" %}</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-pen absolute left-3 top-0 bottom-0 m-auto flex items-center text-dark-100 text-sm"></i>
+                                <input
+                                    type="text" id="referral_source_other" name="referral_source_other"
+                                    placeholder="{% trans 'Tell us how you heard about us' %}"
+                                    value="{{ form.referral_source_other.value|default:'' }}"
+                                    class="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-lg text-sm placeholder:text-dark-100 focus-visible:outline-0 focus:border-primary-600 [transition:.2s]"
+                                >
+                            </div>
+                            {{form.referral_source_other.errors}}
+                        </div>
+                    </div>
+                </div>
+                <div class="sticky bottom-0 z-10 bg-white border-t border-secondary-200 rounded-b-2xl px-6 py-4">
+                    <button type="submit"
+                        class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-800 [transition:.2s]">
+                        <i class="fa-solid fa-check"></i>
+                        {% trans "Submit Application" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    {# This page is standalone (it does not extend index.html), so its dependencies have to be listed here. The inline block below inlines the whole Select2 library and then uses $(...) throughout, so jQuery must load first. #}
+    <script src="{% static '/jquery/jquery.min.js' %}"></script>
+    {# country.js localises its option labels via gettext(); this page is standalone and does not extend index.html, so the catalog has to be pulled in here #}
+    <script src="{% url 'javascript-catalog' %}"></script>
+    <script src="{% static '/index/country.js' %}"></script>
+    <script>
+        {% include 'select2.js' %}
+        var resume = "{{resume.file.url}}"
+        {% if resume %}
+          $("#resume").val(resume)
+        {% endif %}
+
+        $('form label').each(function() {
+          var text = $(this).text();
+          if (text.startsWith('*')) {
+              $(this).html('<strong>' + text + '</strong>');
+            }
+        });
+        $(document).ready(function(){
+          function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== "") {
+              const cookies = document.cookie.split(";");
+              for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                // Does this cookie string begin with the name we want?
+                if (cookie.substring(0, name.length + 1) === name + "=") {
+                  cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                  break;
+                }
+              }
+            }
+            return cookieValue;
+          }
+
+          function setIfEmpty(selector, value) {
+            if ($(selector).val() === "" ){
+              $(selector).val(value);
+              $(selector).change();
+            }
+          }
+
+
+          $("#matching_resume").on("click", function(){
+            var file = $(this).data("value");
+            var resume_id = $(this).data("id");
+
+            $.ajax({
+              url: "{% url 'matching-resume-completion' %}",
+              type: 'GET',
+              data: {
+                "resume_id": resume_id,
+                "file":file
+              },
+              success: function(response) {
+                console.log(response.address)
+                var full_name = response.full_name;
+                var address = response.address;
+                var country = response.country;
+                var state = response.state;
+                var phone = response.phone_number;
+                var dob = response.dob;
+                var email = response.email_id;
+                var zip = response.zip;
+                var portfolio = response.portfolio;
+
+                setIfEmpty("[name='name']", full_name);
+                setIfEmpty("[name='email']", email);
+                setIfEmpty("[name='mobile']", phone);
+                setIfEmpty("[name='address']", address);
+                setIfEmpty("[name='country']", country);
+                setIfEmpty("[name='state']", state);
+                setIfEmpty("[name='zip']", zip);
+                setIfEmpty("[name='portfolio']", portfolio);
+                $("[name='dob']").val(dob);
+
+              },
+              error: function(xhr, status, error) {
+                  console.error('File upload failed: ', status, error);
+              }
+            });
+          })
+
+          $("#matching_resume").click()
+
+          $("[name='resume']").on("change", function(){
+            var formData = new FormData();
+            var file = this.files[0];
+            formData.append('resume', file);
+
+            $.ajax({
+              url: "{% url 'resume-completion' %}",
+              type: 'POST',
+              data: formData,
+              processData: false,
+              contentType: false,
+              headers: {
+                  'X-CSRFToken': getCookie("csrftoken")
+              },
+              success: function(response) {
+
+                var full_name = response.full_name;
+                var address = response.address;
+                var country = response.country;
+                var state = response.state;
+                var phone = response.phone_number;
+                var dob = response.dob;
+                var email = response.email_id;
+                var zip = response.zip;
+                var portfolio = response.portfolio;
+
+                setIfEmpty("[name='name']", full_name);
+                setIfEmpty("[name='email']", email);
+                setIfEmpty("[name='mobile']", phone);
+                setIfEmpty("[name='address']", address);
+                setIfEmpty("[name='country']", country);
+                setIfEmpty("[name='state']", state);
+                setIfEmpty("[name='zip']", zip);
+                setIfEmpty("[name='portfolio']", portfolio);
+                $("[name='dob']").val(dob);
+
+              },
+              error: function(xhr, status, error) {
+                  console.error('File upload failed: ', status, error);
+              }
+            });
+          })
+
+            setTimeout(function () {
+                $(".oh-select").select2();
+            }, 100);
+
+            function syncRequiredStars() {
+              $("form label.block.text-sm").each(function () {
+                var $control = $(this).parent().find("input:not([type=file]), select, textarea").first();
+                if ($control.length) {
+                  $(this).toggleClass("required-star", $control.prop("required"));
+                }
+              });
+            }
+
+            {% if resume %}
+            $("#address, #id_country, #id_state, #city, #zip").prop("required", false);
+            {% endif %}
+
+            function toggleReferralSourceOther() {
+              var isOther = $("[name='referral_source']").val() === "other";
+              $("#referral_source_other_wrap").toggleClass("hidden", !isOther);
+              $("[name='referral_source_other']").prop("required", isOther);
+              if (!isOther) {
+                $("[name='referral_source_other']").val("");
+              }
+              syncRequiredStars();
+            }
+            toggleReferralSourceOther();
+            $("[name='referral_source']").on("change", toggleReferralSourceOther);
+        })
+      </script>
+
+    <script>
+        // Image preview
+        document.getElementById("profileImageUpload").addEventListener("change", function () {
+            const file = this.files[0];
+            const previewContainer = document.getElementById("imagePreview");
+            const previewImg = previewContainer.querySelector("img");
+
+            if (file && file.type.startsWith("image/")) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    previewImg.src = e.target.result;
+                    previewContainer.classList.remove("hidden");
+                };
+                reader.readAsDataURL(file);
+            } else {
+                previewContainer.classList.add("hidden");
+            }
+        });
+
+        // PDF file name preview
+        document.getElementById("resumeUpload").addEventListener("change", function () {
+            const file = this.files[0];
+            const previewContainer = document.getElementById("pdfPreview");
+            const fileNameSpan = document.getElementById("pdfFileName");
+
+            if (file && file.type === "application/pdf") {
+                fileNameSpan.textContent = file.name;
+                previewContainer.classList.remove("hidden");
+            } else {
+                previewContainer.classList.add("hidden");
+            }
+        });
+    </script>
+
+{% endblock content %}

@@ -1,0 +1,32 @@
+{% load i18n %}
+<div class="oh-btn-group w-100">
+{% if request.user|task_crud_perm:instance or perms.project.view_task %}
+    <a hx-get="{% url 'update-task' instance.id %}?project_task=true" hx-target='#genericModalBody'
+        data-toggle="oh-modal-toggle" data-target="#genericModal" data-key=".oh-kanban__section"
+        class="oh-btn oh-btn-group oh-btn--light-bkg oh-btn--secondary flex-fill"
+    >
+        <ion-icon name="create-outline" role="img" class="md hydrated" aria-label="{% trans 'create outline' %}">
+        </ion-icon>
+        {% trans "Edit" %}
+    </a>
+{% endif %}
+
+{% if perms.project.view_timesheet or request.user|task_crud_perm:instance %}
+    <a href="{% url 'view-time-sheet' %}?task={{ instance.id }}&open_tab=All%20Timesheets"
+        class="oh-btn oh-btn--info flex-fill"
+        style="background-color:green"
+    >
+        <ion-icon name="bar-chart" role="img" class="md hydrated" aria-label="{% trans 'create outline' %}">
+        </ion-icon>
+        {% trans "Time sheet" %}
+    </a>
+{% endif %}
+
+{% if request.user|task_crud_perm:instance or perms.project.view_task %}
+    <a href="{% url 'delete-task' instance.id %}?view={{request.GET.view }}" class="oh-btn oh-btn-group oh-btn--danger flex-fill"
+        onclick="event.preventDefault();event.stopPropagation(); confirm(`{% trans 'Do you want to delete this task?'|escapejs %}`)">
+        <ion-icon name="trash-outline" role="img" class="md hydrated" aria-label="{% trans 'create outline' %}"></ion-icon>
+        {% trans "Delete" %}
+    </a>
+{% endif %}
+</div>

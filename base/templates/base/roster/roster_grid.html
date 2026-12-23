@@ -1,0 +1,693 @@
+{% load i18n static %}
+
+<style>
+  @media (max-width: 639px) {
+    #rosterGrid .stickyleft,
+    #rosterGrid .stickyleft-second {
+      position: static;
+    }
+  }
+  /* A day changed by hand on the roster: a soft green cell with a green dot in its corner. */
+  #rosterGrid .roster-cell { position: relative; }
+  #rosterGrid .roster-cell.roster-manual { background: #f0fdf4; }
+  .roster-manual-dot {
+    position: absolute; top: 3px; right: 4px; width: 8px; height: 8px; border-radius: 50%;
+    background: #10b981; border: 1.5px solid #fff; box-sizing: border-box;
+  }
+  /* Hover marks the row and the column of the day under the pointer, as the attendance summary does. */
+  #rosterGrid table tr.rg-hover-row > td { box-shadow: inset 0 1px 0 #ee7a66, inset 0 -1px 0 #ee7a66; background-color: #fdeee8; }
+  #rosterGrid table td.rg-hover-col, #rosterGrid table th.rg-hover-col { box-shadow: inset 1px 0 0 #ee7a66, inset -1px 0 0 #ee7a66; background-color: #fdeee8; }
+  #rosterGrid table tr.rg-hover-row > td.rg-hover-col { box-shadow: inset 0 1px 0 #ee7a66, inset 0 -1px 0 #ee7a66, inset 1px 0 0 #ee7a66, inset -1px 0 0 #ee7a66; background-color: #fbddd2; }
+  #rosterGrid table th.rg-hover-col { background-color: #ffe8de; color: #c2410c; }
+  #rosterGrid table tr.rg-hover-row > td.roster-cell.roster-manual { background-color: #e1f7e8; }
+  #rosterGrid table td.roster-cell.rg-cell-hover { outline: 1px solid #6b7280; outline-offset: -1px; z-index: 1; }
+  body.dark #rosterGrid table tr.rg-hover-row > td, body.dark #rosterGrid table td.rg-hover-col { background-color: #2c221e; }
+  body.dark #rosterGrid table tr.rg-hover-row > td.rg-hover-col { background-color: #3a2a22; }
+  body.dark #rosterGrid table th.rg-hover-col { background-color: #3a2a22; color: #fdba74; }
+  body.dark #rosterGrid .roster-cell.roster-manual { background: #14301f; }
+  /* A day just changed pulses once so the eye finds it. */
+  #rosterGrid td.roster-flash { animation: roster-flash-cell 1.3s ease-out; z-index: 2; }
+  @keyframes roster-flash-cell { 0%, 55% { background-color: #bbf7d0; } 100% { background-color: transparent; } }
+  .roster-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 4px 2px; font-size: 11.5px; color: #4b5563; }
+  .roster-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .roster-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+  .roster-legend .roster-manual-dot { position: static; }
+  /* A draft is not published yet: dimmer, with a dotted border. */
+  .roster-draft { opacity: .7; border-style: dotted !important; border-width: 1.5px !important; }
+  /* How much of the hand-made roster in view is published, as the pipeline's "Filled" pill. */
+  .roster-pill {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px;
+    background: #fff; border: 1px solid #e5e7eb; font-size: 12.5px; color: #4b5563; white-space: nowrap; cursor: default;
+  }
+  .roster-pill ion-icon { font-size: 16px; color: #6b7280; }
+  .roster-pill b { color: #1f2430; font-weight: 700; }
+  .roster-pill__bar { width: 44px; height: 6px; border-radius: 999px; background: #eceef2; overflow: hidden; }
+  .roster-pill__bar i { display: block; height: 100%; border-radius: 999px; background: #f59e0b; transition: width .3s; }
+  .roster-pill__note { font-size: 11.5px; font-weight: 600; color: #b45309; }
+  .roster-pill.is-complete .roster-pill__bar i { background: #10b981; }
+  .roster-pill.is-complete .roster-pill__note { color: #047857; }
+  .roster-pill.is-empty .roster-pill__note { color: #9ca3af; }
+  body.dark .roster-pill { background: #1a1a1a; border-color: #333; color: #cbd5e1; }
+  body.dark .roster-pill b { color: #f3f4f6; }
+  .roster-chip { position: relative; }
+  .roster-leave-mark {
+    position: absolute; top: -3px; right: -2px; width: 9px; height: 9px; border-radius: 50%;
+    background: #c2185b; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #f8bbd0;
+  }
+  .roster-chip[data-leave] { cursor: help; }
+  #rosterTip {
+    position: fixed; z-index: 2147483000; display: none; width: 250px; padding: 10px 12px; border-radius: 10px;
+    background: #fff; color: #1f2430; border: 1px solid #e5e7eb; font-size: 12px; line-height: 1.45; text-align: left;
+    box-shadow: 0 10px 28px rgba(16, 24, 40, .18); pointer-events: none;
+  }
+  #rosterTip .rt-date { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #9ca3af; }
+  #rosterTip .rt-title { font-size: 14px; font-weight: 700; margin: 1px 0 5px; }
+  #rosterTip .rt-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  #rosterTip .rt-pill { padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: #e8f0fe; color: #3a5bbf; border: 1px solid #c5d4f8; }
+  #rosterTip .rt-pill--draft { background: #f3f0fb; color: #7e57c2; border-color: #d1c4e9; }
+  #rosterTip .rt-pill--off { background: #fff3e0; color: #e65100; border-color: #ffcc80; }
+  #rosterTip .rt-pill--holiday { background: #e0f7f4; color: #00695c; border-color: #80deea; }
+  #rosterTip .rt-line { color: #4b5563; margin-top: 2px; }
+  #rosterTip .rt-line b { color: #1f2430; margin-right: 4px; }
+  #rosterTip .rt-leave { margin-top: 8px; padding: 7px 9px; border-radius: 8px; background: #fce4ec; border: 1px solid #f8bbd0; color: #8e1750; }
+  #rosterTip .rt-warn { margin-top: 8px; padding: 7px 9px; border-radius: 8px; background: #fff8e1; border: 1px solid #ffe08a; color: #7a5b00; }
+  #rosterTip .rt-warn b { display: block; font-size: 12px; margin-bottom: 2px; }
+  .roster-chip .roster-unscheduled { border: 1px dashed #f0a500 !important; background: #fffaf0 !important; }
+  #rosterTip .rt-leave b { display: block; font-size: 12px; margin-bottom: 2px; }
+  body.dark #rosterTip { background: #242424; color: #e5e7eb; border-color: #444; }
+  body.dark #rosterTip .rt-title, body.dark #rosterTip .rt-line b { color: #f3f4f6; }
+  body.dark #rosterTip .rt-line { color: #cbd5e1; }
+</style>
+
+{% if show_filter_tags %}
+    {% include "generic/filter_tags.html" %}
+{% endif %}
+
+{% now "Y-m-d" as today_str %}
+
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-2 ml-2 mr-2">
+        <div class="flex flex-nowrap gap-1 items-center flex-shrink-0">
+            {% if rows %}
+            <button
+                id="unselect_{{ view_id }}"
+                class="d-none quick-bulk-action px-4 py-2 bg-transparent border border-primary-600 text-primary-600 rounded-md text-xs hover:bg-primary-600 hover:text-white transition duration-300"
+                onclick="$('#{{ selected_instances_key_id }}').attr('data-ids', JSON.stringify([]));
+              selectSelected('#{{ view_id }}', '{{ selected_instances_key_id }}');
+              reloadSelectedCount($('#count_{{ view_id }}'), '{{ selected_instances_key_id }}');
+              reloadSelectedCount($('.count_{{ view_id }}'), '{{ selected_instances_key_id }}');
+              $('#{{ view_id }} .list-table-row').prop('checked', false);
+              $('#{{ view_id }} .highlight-selected').removeClass('highlight-selected');
+              $('#{{ view_id }} .bulk-list-table-row').prop('checked', false);
+              rosterUpdatePublishBtn();
+              rosterHideDateForm()"
+            >
+                <span class="label">{% trans "Unselect" %}</span>
+                (<span id="count_{{ view_id }}">0</span>)
+            </button>
+
+            <button
+                id="select_{{ view_id }}"
+                data-total-count="{{ queryset.paginator.count }}"
+                class="quick-bulk-action px-4 py-2 bg-transparent border border-primary-600 text-primary-600 rounded-md text-xs hover:bg-primary-600 hover:text-white transition duration-300"
+                onclick="addToSelectedId({{ select_all_ids|safe }}, '{{ selected_instances_key_id }}');
+              selectSelected('#{{ view_id }}', '{{ selected_instances_key_id }}');
+              reloadSelectedCount($('#count_{{ view_id }}'), '{{ selected_instances_key_id }}');
+              reloadSelectedCount($('.count_{{ view_id }}'), '{{ selected_instances_key_id }}');
+              rosterUpdatePublishBtn()"
+            >
+                <span class="label">{% trans "Select" %}</span>
+                ({{ queryset.paginator.count }})
+            </button>
+
+            <button
+                id="rosterPublishBtn"
+                class="d-none quick-bulk-action px-4 py-2 bg-transparent border border-success text-success rounded-md text-xs hover:bg-success hover:text-white transition duration-300"
+                onclick="rosterToggleDateForm()"
+            >
+                <div class="flex items-center gap-1">
+                    <ion-icon name="cloud-upload-outline" class="me-1"></ion-icon>
+                    <span class="label">{% trans "Publish" %}</span>
+                    (<span class="count_{{ view_id }}">0</span>)
+                </div>
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-nowrap items-center gap-2 ml-auto flex-shrink-0 self-center">
+            <div
+                id="rosterPublishPill"
+                class="roster-pill"
+                data-published="{{ publish_summary.published }}"
+                data-pending="{{ publish_summary.pending }}"
+                data-past="{{ publish_summary.past }}"
+                {% if not publish_summary.pending %}style="display: none"{% endif %}
+                data-t-published="{% trans 'Published' %}"
+                data-t-to-publish="{% trans 'To Publish' %}"
+                data-t-all="{% trans 'All Published' %}"
+                data-t-none="{% trans 'No Hand-Made Dates' %}"
+                data-t-title="{% trans 'Hand-Made Roster Dates In This View. Drafts Stay Hidden From Employees Until Published; Past Dates Cannot Be Published.' %}"
+            >
+                <ion-icon name="cloud-upload-outline"></ion-icon>
+                <span><b data-pill-published></b> / <b data-pill-total></b></span>
+                <span data-pill-label></span>
+                <span class="roster-pill__bar"><i data-pill-bar></i></span>
+                <span class="roster-pill__note" data-pill-note></span>
+            </div>
+            <div class="relative flex-shrink-0" x-data="{ open: false }">
+                <button
+                    type="button"
+                    @click="open = !open"
+                    class="px-4 py-2 bg-white border border-primary-500 hover:border-primary-600 rounded-md text-xs flex gap-1 items-center whitespace-nowrap transition duration-300"
+                >
+                    <ion-icon name="funnel-outline"></ion-icon>
+                    {% trans "Quick filter" %}
+                    <ion-icon name="chevron-down-outline"></ion-icon>
+                </button>
+                <div
+                    x-show="open"
+                    x-cloak
+                    @click.outside="open = false"
+                    class="absolute right-0 mt-1 z-20 bg-white border border-[#e6e6e6] rounded-md shadow-lg p-2 flex flex-col gap-1 min-w-[200px] max-h-64 overflow-y-auto"
+                >
+                    {% for label, attrs in quick_date_filters %}
+                        <button
+                            type="button"
+                            class="px-3 py-2 text-xs text-left whitespace-nowrap transition duration-300 hover:bg-primary-100 hover:border-primary-600 rounded-md"
+                            {{ attrs|safe }}
+                            @click="open = false"
+                        >
+                            {{ label }}
+                        </button>
+                    {% endfor %}
+                    {% for filter in stored_filters %}
+                        <div
+                            class="relative group oh-hover-btn__main flex flex-shrink-0 justify-between items-center transition duration-300 bg-white hover:bg-primary-100 hover:border-primary-600 rounded-md"
+                            hx-get="{% url 'roster-grid' %}?{{ filter.urlencode }}"
+                            hx-target="#rosterGridContainer"
+                            @click="open = false"
+                        >
+                            <button
+                                type="button"
+                                hx-get="{% url 'last-applied-filter' %}?{{ filter.urlencode }}"
+                                hx-swap="none"
+                                class="px-4 py-2 text-xs flex gap-2 items-center whitespace-nowrap group-hover:text-primary-600"
+                            >
+                                <span class="h-3 w-3 rounded-full flex" style="background-color: {{ filter.color }}"></span>
+                                {{ filter.title }}
+                            </button>
+                            <div
+                                class="relative top-0 right-0 hidden group-hover:flex transition duration-300 gap-1 p-1 rounded z-10"
+                                onclick="event.stopPropagation()"
+                            >
+                                <button
+                                    type="button"
+                                    class="oh-hover-btn__small"
+                                    onclick="$('#savedFilterModal').addClass('oh-modal--show')"
+                                    hx-get="{% url 'saved-filter-update' filter.id %}"
+                                    hx-target="#SavedFilterFormTarget"
+                                    hx-swap="innerHTML"
+                                >
+                                    <ion-icon name="create-outline"></ion-icon>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="oh-hover-btn__small"
+                                    onclick="$(this).parent().find('button:hidden').click();"
+                                >
+                                    <ion-icon name="trash-outline"></ion-icon>
+                                </button>
+                                <button
+                                    type="button"
+                                    hidden
+                                    hx-get="{% url 'delete-saved-filter' filter.id %}"
+                                    hx-swap="none"
+                                    hx-on::after-request="if (event.detail.successful) { htmx.ajax('GET', '{% url 'roster-grid' %}?{{ roster_filter_params }}', {target: '#rosterGridContainer'}); }"
+                                ></button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if paginated_employees.has_previous or paginated_employees.has_next %}
+                <div class="hlv-pagination inline-flex items-center h-8 gap-0.5 bg-white border border-primary-500 rounded-md px-1 flex-shrink-0">
+                    <button
+                        type="button"
+                        class="w-7 h-7 flex items-center justify-center rounded text-xs leading-none transition duration-300 {% if paginated_employees.has_previous %}text-[#666] hover:bg-[#f5f5f5]{% else %}text-[#ccc] cursor-not-allowed{% endif %}"
+                        {% if paginated_employees.has_previous %}
+                        hx-target="#rosterGridContainer"
+                        hx-get="{% url 'roster-grid' %}?{{ roster_filter_params }}&page=1"
+                        {% endif %}
+                    >
+                        <i class="fa-solid fa-angles-left"></i>
+                    </button>
+                    <button
+                        type="button"
+                        class="w-7 h-7 flex items-center justify-center rounded text-xs leading-none transition duration-300 {% if paginated_employees.has_previous %}text-[#666] hover:bg-[#f5f5f5]{% else %}text-[#ccc] cursor-not-allowed{% endif %}"
+                        {% if paginated_employees.has_previous %}
+                        hx-target="#rosterGridContainer"
+                        hx-get="{% url 'roster-grid' %}?{{ roster_filter_params }}&page={{ paginated_employees.previous_page_number }}"
+                        {% endif %}
+                    >
+                        <i class="fa-solid fa-angle-left"></i>
+                    </button>
+                    <div class="flex items-center gap-1 px-1 h-7 text-xs text-[#666] leading-none">
+                        <input
+                            type="number"
+                            name="page"
+                            min="1"
+                            max="{{ paginated_employees.paginator.num_pages }}"
+                            value="{{ paginated_employees.number }}"
+                            title="{% trans 'Enter a page number and press Enter' %}"
+                            class="w-9 h-6 m-0 py-0 px-1 text-center text-xs leading-6 border border-[#e6e6e6] rounded outline-none focus:border-primary-600 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            hx-target="#rosterGridContainer"
+                            hx-get="{% url 'roster-grid' %}?{{ roster_filter_params }}"
+                            hx-trigger="keyup[keyCode==13] changed, blur changed"
+                            onclick="this.select()"
+                        >
+                        <span class="inline-flex items-center h-6 leading-none whitespace-nowrap">/ {{ paginated_employees.paginator.num_pages }}</span>
+                    </div>
+                    <button
+                        type="button"
+                        class="w-7 h-7 flex items-center justify-center rounded text-xs leading-none transition duration-300 {% if paginated_employees.has_next %}text-[#666] hover:bg-[#f5f5f5]{% else %}text-[#ccc] cursor-not-allowed{% endif %}"
+                        {% if paginated_employees.has_next %}
+                        hx-target="#rosterGridContainer"
+                        hx-get="{% url 'roster-grid' %}?{{ roster_filter_params }}&page={{ paginated_employees.next_page_number }}"
+                        {% endif %}
+                    >
+                        <i class="fa-solid fa-angle-right"></i>
+                    </button>
+                    <button
+                        type="button"
+                        class="w-7 h-7 flex items-center justify-center rounded text-xs leading-none transition duration-300 {% if paginated_employees.has_next %}text-[#666] hover:bg-[#f5f5f5]{% else %}text-[#ccc] cursor-not-allowed{% endif %}"
+                        {% if paginated_employees.has_next %}
+                        hx-target="#rosterGridContainer"
+                        hx-get="{% url 'roster-grid' %}?{{ roster_filter_params }}&page={{ paginated_employees.paginator.num_pages }}"
+                        {% endif %}
+                    >
+                        <i class="fa-solid fa-angles-right"></i>
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div
+        id="rosterPublishDateForm"
+        class="overflow-hidden transition-[max-height,margin] duration-300 ease-in-out max-h-0 rounded-md"
+        style="background: #e8f0fe; border: 1px solid #c5d4f8; border-width: 0"
+    >
+        <div class="relative p-3">
+            <button
+                type="button"
+                class="absolute top-2 right-2 text-[#555] hover:text-[#333] transition-colors duration-200"
+                onclick="rosterHideDateForm()"
+                title="{% trans 'Close' %}"
+            >
+                <ion-icon name="close-outline" style="font-size: 18px"></ion-icon>
+            </button>
+            <form
+                id="rosterBulkForm"
+                hx-post="{% url 'roster-employees-publish' %}"
+                hx-target="#rosterBulkResponse"
+                hx-swap="innerHTML"
+                hx-confirm="{% trans 'Publish the unpublished roster entries of the selected employees in this range? They become visible to employees and are used for attendance and leave.' %}"
+                hx-disabled-elt="find button[type='submit']"
+            >
+                {% csrf_token %}
+                <div id="rosterBulkEmpIds"></div>
+                {% if selected_dept_id %}
+                    <input
+                        type="hidden"
+                        name="department"
+                        value="{{ selected_dept_id }}"
+                    >
+                {% endif %}
+                <div class="flex flex-wrap gap-3 pr-6 items-center">
+                    <div>
+                        <label class="text-xs font-medium text-[#444] block mb-1">{% trans "From Date" %} *</label>
+                        <input
+                            type="date"
+                            name="from_date"
+                            class="oh-input w-auto"
+                            value="{{ from_date|date:'Y-m-d' }}"
+                            required
+                        >
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-[#444] block mb-1">{% trans "To Date" %}</label>
+                        <input
+                            type="date"
+                            name="to_date"
+                            class="oh-input w-auto"
+                            value="{{ to_date|date:'Y-m-d' }}"
+                        >
+                    </div>
+                    <div class="self-start">
+                        <label class="text-xs font-medium block mb-1">&nbsp;</label>
+                        <button
+                            type="submit"
+                            class="inline-flex items-center gap-1 m-0 px-4 py-2 bg-[#0f800f] text-white rounded-md text-xs hover:bg-[#0f800fce] transition duration-300"
+                        >
+                            <ion-icon name="cloud-upload-outline"></ion-icon>
+                            {% trans "Confirm Publish" %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="rosterBulkResponse"></div>
+
+    {% if rows %}
+    <div id="{{ view_id }}" class="bg-white p-2 rounded-md shadow-card relative">
+        <div class="max-h-[calc(100vh_-_400px)] overflow-hidden overflow-y-auto overflow-x-auto">
+            <table class="fixed-table w-full border-separate">
+                <thead class="sticky top-0 bg-[white] z-[3]">
+                    <tr class="border-b border-[#ececec]">
+                        <th class="text-sm font-medium text-left p-1.5 w-[30px] min-w-[34px] stickyleft">
+                            <div class="flex items-center justify-center">
+                                <input
+                                    type="checkbox"
+                                    class="bulk-list-table-row custom-checkbox w-4 h-4 bg-[#E9EDF7] rounded-sm text-primary-600 cursor-pointer"
+                                    title="{% trans 'Select All' %}"
+                                    onchange="$(this)
+										.closest('table')
+										.find('.list-table-row')
+										.prop('checked', $(this).is(':checked'))
+										.change()"
+                                >
+                            </div>
+                        </th>
+                        <th class="text-sm font-medium text-left p-1.5 stickyleft-second sm:min-w-[200px]" style="left: 34px; width: 140px">
+                            {% trans "Employee" %}
+                        </th>
+                        <th class="text-sm font-medium text-left p-1.5 min-w-[130px]" style="width: 130px">
+                            {% trans "Department" %}
+                        </th>
+                        {% for d in date_range %}
+                            {% with d_str=d|date:"Y-m-d" %}
+                                <th class="text-sm font-medium text-center px-1 py-0.5 whitespace-nowrap" style="min-width: 80px">
+                                    {% if d_str == today_str %}
+                                        <div class="inline-flex flex-col items-center bg-primary-600 rounded-lg px-2 py-0.5">
+                                            <span class="text-xs font-medium text-white leading-tight">{{ d|date:"D" }}</span>
+                                            <span class="text-xs text-white/80 leading-tight">{{ d|date:"d M" }}</span>
+                                        </div>
+                                    {% else %}
+                                        <span class="block text-xs font-medium leading-tight">{{ d|date:"D" }}</span>
+                                        <span class="block text-xs text-[#8b91b0] leading-tight">{{ d|date:"d M" }}</span>
+                                    {% endif %}
+                                </th>
+                            {% endwith %}
+                        {% endfor %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="text-sm text-left px-1 py-1 text-[#666] rounded-lg h-[30px] stickyleft z-[2]">
+                                <div class="flex items-center justify-center">
+                                    <input
+                                        type="checkbox"
+                                        class="list-table-row custom-checkbox w-4 h-4 bg-[#E9EDF7] rounded-sm text-primary-600 cursor-pointer"
+                                        data-view-id="{{ view_id }}"
+                                        title="{% trans 'Select Row' %}"
+                                        value="{{ row.employee.pk }}"
+                                        onclick="event.stopPropagation()"
+                                        onchange="element = $(this);
+									highlightRow(element);
+									$(document).ready(function () {
+										if (!element.is(':checked')) { removeId(element); }
+										reloadSelectedCount($('#count_{{ view_id }}'), '{{ selected_instances_key_id }}');
+										reloadSelectedCount($('.count_{{ view_id }}'), '{{ selected_instances_key_id }}');
+										rosterUpdatePublishBtn();
+									})"
+                                    >
+                                </div>
+                            </td>
+
+                            <td class="text-sm text-left px-1 py-1 text-[#666] h-[30px] max-w-[140px] sm:max-w-0 sm:min-w-[200px] stickyleft-second z-[2]" style="left: 34px">
+                                <div class="oh-profile oh-profile--md w-full justify-normal">
+                                    <div class="oh-profile__avatar mr-1" style="width:22px;height:22px;">
+                                        <img
+                                            src="{{ row.employee.get_avatar }}"
+                                            alt=""
+                                            class="oh-profile__image oh-table-img avatar-thumb"
+                                            width="22"
+                                            height="22"
+                                        >
+                                    </div>
+                                    <span class="truncate flex-1 min-w-0" title="{{ row.employee.get_full_name }}">
+                                        {{ row.employee.get_full_name }}
+                                    </span>
+                                </div>
+                            </td>
+
+                            <td class="text-sm text-left px-1 py-1 text-[#666] h-[30px] max-w-0">
+                                <div class="truncate" title="{{ row.employee.employee_work_info.department_id.department|default:'—' }}">{{ row.employee.employee_work_info.department_id.department|default:"—" }}</div>
+                            </td>
+
+                            {% for cell in row.cells %}
+                                {% if cell.locked %}
+                                    <td
+                                        class="roster-cell{% if cell.row and cell.row.source == 'manual' %} roster-manual{% endif %} text-center px-1 py-1 h-[30px] opacity-60"
+                                        style="min-width: 80px"
+                                    >
+                                        {% include "base/roster/roster_cell_chip.html" %}
+                                    </td>
+                                {% else %}
+                                    <td
+                                        class="roster-cell{% if cell.row and cell.row.source == 'manual' %} roster-manual{% endif %} text-center px-1 py-1 h-[30px] cursor-pointer transition-colors duration-100"
+                                        data-roster-state="{% if cell.row and cell.row.source == 'manual' %}{% if cell.row.is_published %}published{% else %}draft{% endif %}{% else %}none{% endif %}"
+                                        style="min-width: 80px"
+                                        hx-get="{% url 'roster-cell-form' %}?employee={{ row.employee.pk }}&date={{ cell.date|date:'Y-m-d' }}&department={{ row.employee.employee_work_info.department_id.pk }}"
+                                        hx-target="#genericModalBody"
+                                        data-toggle="oh-modal-toggle"
+                                        data-target="#genericModal"
+                                    >
+                                        {% include "base/roster/roster_cell_chip.html" %}
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="roster-legend">
+            <span><span class="roster-manual-dot"></span>{% trans "Changed By Hand On The Roster" %}</span>
+            <span><i style="background:#e8f0fe;border:1px solid #c5d4f8"></i>{% trans "Published Shift" %}</span>
+            <span><i style="background:#f3f0fb;border:1.5px dotted #b39ddb;opacity:.7"></i>{% trans "Draft, Not Yet Published" %}</span>
+            <span><i style="background:#fff3e0;border:1px solid #ffcc80"></i>{% trans "Off" %}</span>
+            <span title="{% trans 'The Rotation Works A Weekday Its Shift Has No Schedule For' %}"><i style="background:#fffaf0;border:1px dashed #f0a500"></i>{% trans "No Schedule For The Day" %}</span>
+        </div>
+    </div>
+    {% else %}
+    <div
+        class="oh-wrapper"
+        align="center"
+        style="margin-top: 7vh; margin-bottom: 7vh"
+    >
+        <div align="center">
+            <img
+                src="{% static 'images/ui/search.svg' %}"
+                class="oh-404__image"
+                alt="{% trans 'No records' %}"
+            >
+            <h1 class="oh-404__title">{% trans "No Records Found" %}</h1>
+            <p class="oh-404__subtitle">
+                {% trans "No employees or roster entries match the current filter." %}
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        function rosterUpdatePublishBtn() {
+        	var ids = JSON.parse(
+        		$("#{{ selected_instances_key_id }}").attr("data-ids") || "[]",
+        	);
+        	var count = ids.length;
+        	var publishBtn = document.getElementById("rosterPublishBtn");
+        	var unselectBtn = document.getElementById("unselect_{{ view_id }}");
+        	if (publishBtn) publishBtn.classList.toggle("d-none", count === 0);
+        	if (unselectBtn) unselectBtn.classList.toggle("d-none", count === 0);
+        	if (count === 0) rosterHideDateForm();
+
+        	var container = document.getElementById("rosterBulkEmpIds");
+        	if (container) {
+        		container.innerHTML = ids
+        			.map(function (id) {
+        				return (
+        					'<input type="hidden" name="employee_ids" value="' +
+        					id +
+        					'">'
+        				);
+        			})
+        			.join("");
+        	}
+        }
+
+        function rosterToggleDateForm() {
+        	var el = document.getElementById("rosterPublishDateForm");
+        	if (!el) return;
+        	if (el.classList.contains("max-h-0")) {
+        		var ids = JSON.parse(
+        			$("#{{ selected_instances_key_id }}").attr("data-ids") || "[]",
+        		);
+        		var container = document.getElementById("rosterBulkEmpIds");
+        		if (container) {
+        			container.innerHTML = ids
+        				.map(function (id) {
+        					return (
+        						'<input type="hidden" name="employee_ids" value="' +
+        						id +
+        						'">'
+        					);
+        				})
+        				.join("");
+        		}
+        		el.style.borderWidth = "1px";
+        		el.style.marginBottom = "0.5rem";
+        		el.classList.remove("max-h-0");
+        		el.classList.add("max-h-[200px]");
+        	} else {
+        		rosterHideDateForm();
+        	}
+        }
+
+        function rosterHideDateForm() {
+        	var el = document.getElementById("rosterPublishDateForm");
+        	if (el) {
+        		el.classList.remove("max-h-[200px]");
+        		el.classList.add("max-h-0");
+        		el.style.borderWidth = "0";
+        		el.style.marginBottom = "0";
+        	}
+        }
+    </script>
+
+    <script>
+        (function () {
+        	// The publish pill: published and still-to-publish counts, kept current as cells are saved.
+        	function render(pill) {
+        		var published = parseInt(pill.dataset.published, 10) || 0;
+        		var pending = parseInt(pill.dataset.pending, 10) || 0;
+        		var total = published + pending;
+        		pill.querySelector("[data-pill-published]").textContent = published;
+        		pill.querySelector("[data-pill-total]").textContent = total;
+        		pill.querySelector("[data-pill-label]").textContent = pill.dataset.tPublished;
+        		pill.querySelector("[data-pill-bar]").style.width = (total ? Math.round(published * 100 / total) : 0) + "%";
+        		var note = pill.querySelector("[data-pill-note]");
+        		pill.classList.toggle("is-complete", total > 0 && pending === 0);
+        		pill.classList.toggle("is-empty", total === 0);
+        		pill.style.display = pending ? "" : "none";
+        		note.textContent = total === 0 ? pill.dataset.tNone
+        			: pending ? pending + " " + pill.dataset.tToPublish : pill.dataset.tAll;
+        		var past = parseInt(pill.dataset.past, 10) || 0;
+        		pill.title = pill.dataset.tTitle + (past ? " (" + past + " " + "{% trans 'Past Drafts' %}" + ")" : "");
+        	}
+        	window.rosterPillAdjust = function (before, after) {
+        		var pill = document.getElementById("rosterPublishPill");
+        		if (!pill) return;
+        		var published = parseInt(pill.dataset.published, 10) || 0;
+        		var pending = parseInt(pill.dataset.pending, 10) || 0;
+        		if (before === "published") published -= 1;
+        		if (before === "draft") pending -= 1;
+        		if (after === "published") published += 1;
+        		if (after === "draft") pending += 1;
+        		pill.dataset.published = Math.max(published, 0);
+        		pill.dataset.pending = Math.max(pending, 0);
+        		render(pill);
+        	};
+        	var pill = document.getElementById("rosterPublishPill");
+        	if (pill) render(pill);
+        })();
+    </script>
+
+    <script>
+        (function () {
+        	// Hovering a day marks its row and its column; done by script because CSS cannot reach a column.
+        	var table = document.querySelector("#rosterGrid table");
+        	if (!table) return;
+        	var rowEl = null, colEls = [], cellEl = null;
+        	function clear() {
+        		if (rowEl) rowEl.classList.remove("rg-hover-row");
+        		colEls.forEach(function (el) { el.classList.remove("rg-hover-col"); });
+        		if (cellEl) cellEl.classList.remove("rg-cell-hover");
+        		rowEl = cellEl = null;
+        		colEls = [];
+        	}
+        	table.addEventListener("mouseover", function (event) {
+        		var td = event.target.closest && event.target.closest("td");
+        		if (!td || td === cellEl) return;
+        		clear();
+        		rowEl = td.parentElement;
+        		rowEl.classList.add("rg-hover-row");
+        		if (td.classList.contains("roster-cell")) {
+        			cellEl = td;
+        			td.classList.add("rg-cell-hover");
+        			var index = td.cellIndex;
+        			for (var i = 0; i < table.rows.length; i++) {
+        				var cell = table.rows[i].cells[index];
+        				if (cell) { cell.classList.add("rg-hover-col"); colEls.push(cell); }
+        			}
+        		}
+        	});
+        	table.addEventListener("mouseleave", clear);
+        })();
+    </script>
+
+    <script>
+        (function () {
+        	// Hovering a cell opens a small white card with the day's details, below the pointer.
+        	if (window.__rosterTip) return;
+        	window.__rosterTip = true;
+        	function tip() {
+        		var box = document.getElementById("rosterTip");
+        		if (!box) {
+        			box = document.createElement("div");
+        			box.id = "rosterTip";
+        			box.setAttribute("role", "tooltip");
+        			document.body.appendChild(box);
+        		}
+        		return box;
+        	}
+        	function place(box, event) {
+        		var left = Math.min(Math.max(event.clientX - 20, 8), window.innerWidth - box.offsetWidth - 8);
+        		var top = event.clientY + 16;
+        		if (top + box.offsetHeight > window.innerHeight - 8) top = Math.max(8, event.clientY - box.offsetHeight - 12);
+        		box.style.left = left + "px";
+        		box.style.top = top + "px";
+        	}
+        	document.addEventListener("mouseover", function (event) {
+        		var chip = event.target.closest && event.target.closest(".roster-chip");
+        		var box = tip();
+        		var source = chip && chip.querySelector(".roster-tip-src");
+        		if (!source) { box.style.display = "none"; return; }
+        		box.innerHTML = source.innerHTML;
+        		box.style.display = "block";
+        		place(box, event);
+        	});
+        	document.addEventListener("mouseout", function (event) {
+        		var next = event.relatedTarget;
+        		if (!next || !next.closest || !next.closest(".roster-chip")) {
+        			var box = document.getElementById("rosterTip");
+        			if (box) box.style.display = "none";
+        		}
+        	});
+        })();
+    </script>
+
+    <script>
+        selectSelected("#{{ view_id }}", "{{ selected_instances_key_id }}");
+        reloadSelectedCount(
+        	$("#count_{{ view_id }}"),
+        	"{{ selected_instances_key_id }}",
+        );
+        reloadSelectedCount(
+        	$(".count_{{ view_id }}"),
+        	"{{ selected_instances_key_id }}",
+        );
+        rosterUpdatePublishBtn();
+    </script>

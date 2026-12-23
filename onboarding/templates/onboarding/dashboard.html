@@ -1,0 +1,624 @@
+﻿{% extends "index.html" %}
+{% load static i18n %}
+
+{% block content %}
+<script src="{% static "cdn/apexcharts/apexcharts.min.js" %}"></script>
+<style>
+    :root { --on-indigo: var(--primary-600, #E54F38); --on-green: #22c55e; --on-amber: #f59e0b; --on-red: #ef4444; --on-blue: #3b82f6; --on-purple: #a855f7; }
+    .on-dashboard { font-family: inherit; background: #ffffff; margin: -24px; padding: 24px; min-height: calc(100vh - 80px); }
+    .dark .on-dashboard { background: #000000; }
+    .on-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .on-header h1 { font-size: 22px; font-weight: 700; }
+    .on-header__date { font-size: 13px; opacity: 0.6; margin-top: 2px; }
+    .on-btn-back { padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.2); font-size: 13px; cursor: pointer; text-decoration: none; color: inherit; transition: all 0.15s; background: none; }
+    .on-btn-back:hover { border-color: var(--on-indigo); color: var(--on-indigo); text-decoration: none; }
+
+    .on-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .on-kpi-card { border-radius: 12px; padding: 18px; background: #ffffff; border: 1px solid rgba(128,128,128,0.12); transition: all 0.2s; text-decoration: none; color: inherit; display: block; }
+    .on-kpi-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-1px); text-decoration: none; color: inherit; }
+    .on-kpi-card--static:hover { box-shadow: none; transform: none; cursor: default; }
+    .dark .on-kpi-card { background: #242424; border-color: rgba(255,255,255,0.08); }
+    .on-kpi-card__icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 10px; }
+    .on-kpi-card__icon--blue { background: #dbeafe; color: var(--on-blue); } .on-kpi-card__icon--green { background: #dcfce7; color: var(--on-green); }
+    .on-kpi-card__icon--amber { background: #fef3c7; color: var(--on-amber); } .on-kpi-card__icon--purple { background: #f3e8ff; color: var(--on-purple); }
+    .on-kpi-card__icon--red { background: #fee2e2; color: var(--on-red); }
+    .dark .on-kpi-card__icon--blue { background: #1e3a5f; } .dark .on-kpi-card__icon--green { background: #14532d; }
+    .dark .on-kpi-card__icon--amber { background: #78350f; } .dark .on-kpi-card__icon--purple { background: #3b0764; }
+    .dark .on-kpi-card__icon--red { background: #7f1d1d; }
+    .on-kpi-card__label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.5; margin-bottom: 6px; }
+    .on-kpi-card__value { font-size: 28px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .on-kpi-card__sub { font-size: 12px; opacity: 0.6; }
+    .on-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .on-badge--green { background: #dcfce7; color: #166534; } .on-badge--amber { background: #fef3c7; color: #92400e; } .on-badge--red { background: #fee2e2; color: #991b1b; } .on-badge--blue { background: #dbeafe; color: #1e40af; } .on-badge--purple { background: #f3e8ff; color: #6b21a8; }
+    .dark .on-badge--green { background: #166534; color: #bbf7d0; } .dark .on-badge--amber { background: #92400e; color: #fde68a; } .dark .on-badge--red { background: #7f1d1d; color: #fca5a5; } .dark .on-badge--blue { background: #1e3a8a; color: #bfdbfe; } .dark .on-badge--purple { background: #581c87; color: #e9d5ff; }
+
+    .on-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
+    .on-main { min-width: 0; } .on-sidebar { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 90px; max-height: calc(100vh - 90px - 24px); overflow-y: auto; }
+    .on-sidebar::-webkit-scrollbar { width: 3px; }
+    .on-sidebar::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(128,128,128,0.2); }
+    .on-chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    .on-chart-card { border-radius: 12px; background: #ffffff; border: 1px solid rgba(128,128,128,0.12); overflow: visible; }
+    .dark .on-chart-card { background: #242424; border-color: rgba(255,255,255,0.08); }
+    .on-chart-card--wide { grid-column: span 2; }
+    .on-chart-card__header { padding: 14px 18px 0; display: flex; justify-content: space-between; align-items: center; }
+    .on-chart-card__title { font-size: 14px; font-weight: 600; }
+    .on-chart-card__subtitle { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+    .on-chart-card__body { padding: 6px 10px 10px; }
+    .on-empty { text-align: center; padding: 30px 0; opacity: 0.6; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .on-empty img { width: 100px; opacity: 0.7; }
+    .on-skeleton { background: linear-gradient(90deg, rgba(128,128,128,0.1) 25%, transparent 50%, rgba(128,128,128,0.1) 75%); background-size: 200% 100%; animation: on-shimmer 1.5s infinite; border-radius: 12px; }
+    @keyframes on-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .on-skeleton--kpi { height: 110px; }
+    .on-info-panel { border-radius: 12px; background: #ffffff; border: 1px solid rgba(128,128,128,0.12); overflow: hidden; display: flex; flex-direction: column; flex-shrink: 0; }
+    .dark .on-info-panel { background: #242424; border-color: rgba(255,255,255,0.08); }
+    .on-info-panel__header { padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; border-bottom: 1px solid rgba(128,128,128,0.08); }
+    .on-info-panel__title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .on-count-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--on-indigo); color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+    .on-count-badge[hidden] { display: none; }
+    /* Title on top, the date period / basis the card lists on the line below. */
+    .on-info-panel__heading { min-width: 0; }
+    .on-info-panel__sub { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+    .on-info-panel__body { padding: 8px 16px 12px; overflow-y: auto; flex: 1; max-height: 400px; }
+    .on-info-panel__empty { text-align: center; padding: 30px 0; opacity: 0.4; font-size: 12px; }
+    .on-cand-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,0.06); }
+    .on-cand-item:last-child { border-bottom: none; }
+    .on-cand-item__info { flex: 1; min-width: 0; }
+    .on-cand-item__name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .on-cand-item__detail { font-size: 11px; opacity: 0.5; }
+    .on-cand-item__progress { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .on-cand-item__bar { width: 50px; height: 6px; border-radius: 3px; background: rgba(128,128,128,0.1); overflow: hidden; }
+    .on-cand-item__fill { height: 100%; border-radius: 3px; }
+    .on-cand-item__pct { font-size: 11px; font-weight: 700; min-width: 30px; text-align: right; }
+    /* Customize Panel */
+    .on-btn-customize { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.2); font-size: 13px; cursor: pointer; color: inherit; transition: all 0.15s; background: none; display: flex; align-items: center; gap: 5px; }
+    .on-btn-customize:hover { border-color: var(--on-indigo); color: var(--on-indigo); }
+    .on-customize-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 1050; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .on-customize-overlay--open { opacity: 1; pointer-events: auto; }
+    .on-customize-panel { position: fixed; top: 0; right: -420px; width: 400px; height: 100vh; background: #ffffff; box-shadow: -4px 0 24px rgba(0,0,0,0.12); z-index: 1051; display: flex; flex-direction: column; transition: right 0.25s ease; }
+    .dark .on-customize-panel { background: #242424; }
+    .on-customize-panel--open { right: 0; }
+    .on-customize-panel__header { padding: 18px 20px; border-bottom: 1px solid rgba(128,128,128,0.12); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .on-customize-panel__header h3 { font-size: 16px; font-weight: 700; margin: 0; }
+    .on-customize-panel__close { width: 32px; height: 32px; border-radius: 8px; border: none; background: rgba(128,128,128,0.08); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; color: inherit; }
+    .on-customize-panel__close:hover { background: rgba(128,128,128,0.16); }
+    .on-customize-panel__body { flex: 1; overflow-y: auto; padding: 12px 20px; }
+    .on-customize-panel__footer { padding: 14px 20px; border-top: 1px solid rgba(128,128,128,0.12); display: flex; justify-content: space-between; flex-shrink: 0; }
+    .on-cust-btn { padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+    .on-cust-btn--primary { background: var(--on-indigo); color: #fff; }
+    .on-cust-btn--primary:hover { opacity: 0.9; }
+    .on-cust-btn--ghost { background: none; color: inherit; opacity: 0.6; }
+    .on-cust-btn--ghost:hover { opacity: 1; }
+    .on-cust-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.1); background: rgba(128,128,128,0.02); cursor: grab; user-select: none; }
+    .on-cust-item:active { cursor: grabbing; }
+    .on-cust-item.on-dragging { opacity: 0.85; box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-color: var(--on-indigo); }
+    .on-cust-item.on-drag-over { border-top: 2px solid var(--on-indigo); }
+    .on-cust-item__handle { font-size: 16px; opacity: 0.3; cursor: grab; flex-shrink: 0; }
+    .on-cust-item__label { flex: 1; font-size: 13px; font-weight: 500; }
+    .on-cust-item__toggle { width: 36px; height: 20px; border-radius: 12px; background: #e2e8f0; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; border: none; }
+    .dark .on-cust-item__toggle { background: #334155; }
+    .on-cust-item__toggle::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; top: 2px; left: 2px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s; }
+    .on-cust-item__toggle--on { background: var(--on-indigo); }
+    .dark .on-cust-item__toggle--on { background: var(--on-indigo); }
+    .on-cust-item__toggle--on::after { transform: translateX(16px); }
+    @media (max-width: 1024px) { .on-customize-panel { width: 320px; right: -340px; } }
+    @media (max-width: 640px) { .on-customize-panel { width: 100%; right: -100%; } }
+
+    /* Period Picker */
+    .on-period-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+    .on-period-picker input[type="date"] { padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(128,128,128,0.2); font-size: 12px; background: transparent; color: inherit; outline: none; transition: border-color 0.15s; }
+    .on-period-picker input[type="date"]:focus { border-color: var(--on-indigo); }
+    .on-period-picker__sep { opacity: 0.4; font-size: 11px; }
+    .on-period-preset { padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(128,128,128,0.15); font-size: 11px; cursor: pointer; background: none; color: inherit; transition: all 0.15s; }
+    .on-period-preset:hover { border-color: var(--on-indigo); color: var(--on-indigo); }
+    .on-period-preset--active { background: var(--on-indigo); color: #fff; border-color: var(--on-indigo); }
+    .on-period-preset--active:hover { background: var(--on-indigo); color: #fff; border-color: var(--on-indigo); }
+    .dark .on-period-picker input[type="date"] { color-scheme: dark; }
+
+    /* Auto-refresh */
+    .on-refresh { display: flex; align-items: center; gap: 6px; font-size: 11px; opacity: 0.5; }
+    .on-refresh__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--on-green); flex-shrink: 0; }
+    .on-refresh__dot--pulse { animation: on-pulse 2s infinite; }
+    @keyframes on-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .on-refresh__toggle { cursor: pointer; opacity: 0.6; font-size: 13px; border: none; background: none; color: inherit; padding: 2px; }
+    .on-refresh__toggle:hover { opacity: 1; }
+
+
+    /* Clickable charts show pointer cursor */
+    #chart-offer-status .apexcharts-pie-slice-donut,
+    #chart-on-position .apexcharts-bar-area,
+    #chart-completion-trend .apexcharts-marker { cursor: pointer; }
+
+    /* Responsive */
+    @media (max-width: 1280px) { .on-layout { grid-template-columns: 1fr; } .on-sidebar { position: static; display: grid; grid-template-columns: 1fr 1fr; max-height: none; overflow-y: visible; } }
+    @media (max-width: 1024px) { .on-kpi-grid { grid-template-columns: repeat(2, 1fr); } .on-chart-grid { grid-template-columns: 1fr; } .on-chart-card--wide { grid-column: span 1; } .on-sidebar { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .on-kpi-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="on-dashboard">
+    <div class="on-header">
+        <div>
+            <h1>{% trans "Onboarding Dashboard" %}</h1>
+            <div class="on-header__date" id="on-date"></div>
+            <div class="on-refresh"><span class="on-refresh__dot" id="on-refresh-dot"></span><span id="on-refresh-text">{% trans "Just now" %}</span><button class="on-refresh__toggle" id="on-refresh-toggle" title="{% trans 'Toggle auto-refresh' %}">⟳</button></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <div class="on-period-picker">
+                <button class="on-period-preset" data-preset="today">{% trans "Today" %}</button>
+                <button class="on-period-preset" data-preset="this_week">{% trans "This Week" %}</button>
+                <button class="on-period-preset" data-preset="last_week">{% trans "Last Week" %}</button>
+                <button class="on-period-preset" data-preset="this_month">{% trans "This Month" %}</button>
+                <button class="on-period-preset" data-preset="last_month">{% trans "Last Month" %}</button>
+                <button class="on-period-preset" data-preset="this_year">{% trans "This Year" %}</button>
+                <input type="date" id="on-from-date" title="{% trans 'From' %}">
+                <span class="on-period-picker__sep">&rarr;</span>
+                <input type="date" id="on-to-date" title="{% trans 'To' %}">
+            </div>
+            <button class="oh-btn oh-btn--secondary" id="on-open-customize" style="display: flex; align-items: center; gap: 5px; font-size: 13px" title="{% trans 'Customize' %}">⚙ {% trans "Customize" %}</button>
+        </div>
+    </div>
+
+    <div class="on-kpi-grid" id="on-kpi-grid">
+        <div class="on-skeleton on-skeleton--kpi"></div>
+        <div class="on-skeleton on-skeleton--kpi"></div>
+        <div class="on-skeleton on-skeleton--kpi"></div>
+        <div class="on-skeleton on-skeleton--kpi"></div>
+    </div>
+
+    <div class="on-layout">
+        <div class="on-main">
+            <div class="on-chart-grid">
+                <div class="on-chart-card" data-chart-id="offer_status" data-chart-label="{% trans 'Offer Letter Status' %}">
+                    <div class="on-chart-card__header"><div><div class="on-chart-card__title">{% trans "Offer Letter Status" %}</div><div class="on-chart-card__subtitle">{% trans "All candidates" %}</div></div></div>
+                    <div class="on-chart-card__body"><div id="chart-offer-status"></div></div>
+                </div>
+                <div class="on-chart-card on-chart-card--wide" data-chart-id="by_position" data-chart-label="{% trans 'By Job Position' %}">
+                    <div class="on-chart-card__header"><div><div class="on-chart-card__title">{% trans "By Job Position" %}</div><div class="on-chart-card__subtitle">{% trans "Candidates per position" %}</div></div></div>
+                    <div class="on-chart-card__body"><div id="chart-on-position"></div></div>
+                </div>
+                <div class="on-chart-card on-chart-card--wide" data-chart-id="completion_trend" data-chart-label="{% trans 'Candidates in Final Stage' %}">
+                    <div class="on-chart-card__header"><div><div class="on-chart-card__title">{% trans "Candidates in Final Stage" %}</div><div class="on-chart-card__subtitle">{% trans "By job position — active recruitments" %}</div></div></div>
+                    <div class="on-chart-card__body"><div id="chart-completion-trend"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="on-sidebar">
+            <div class="on-info-panel">
+                <div class="on-info-panel__header">
+                    <div class="on-info-panel__heading">
+                        <div class="on-info-panel__title">
+                            <a href="{% url 'candidate-tasks-view' %}?task_manager={{ request.user.employee_get.id }}&filter_applied=on" style="color: inherit;">{% trans "Managing Tasks" %}</a>
+                            <span id="on-my-tasks-count" class="on-count-badge" hidden title="{% trans 'Tasks assigned to you' %}">0</span>
+                        </div>
+                        <div class="on-info-panel__sub" data-period-label></div>
+                    </div>
+                </div>
+                <div class="on-info-panel__body" id="on-my-tasks">
+                    <div class="on-info-panel__empty">{% trans "Loading..." %}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customize Panel -->
+<div class="on-customize-overlay" id="on-customize-overlay"></div>
+<div class="on-customize-panel" id="on-customize-panel">
+    <div class="on-customize-panel__header">
+        <h3>{% trans "Customize Dashboard" %}</h3>
+        <button class="on-customize-panel__close" id="on-close-customize">&times;</button>
+    </div>
+    <div class="on-customize-panel__body" id="on-customize-list"></div>
+    <div class="on-customize-panel__footer">
+        <button class="on-cust-btn on-cust-btn--ghost" id="on-reset-customize">{% trans "Reset" %}</button>
+        <button class="on-cust-btn on-cust-btn--primary" id="on-save-customize">{% trans "Save" %}</button>
+    </div>
+</div>
+
+{% include "components/pie_legend.html" %}
+<script>
+(function() {
+    const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+    const textColor = isDark ? '#e2e8f0' : '#334155';
+    const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    const cardBg = isDark ? '#242424' : '#ffffff';
+    const COLORS = ['#E54F38','#22c55e','#f59e0b','#ef4444','#3b82f6','#a855f7','#06b6d4','#ec4899','#14b8a6','#f97316'];
+    const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const emptyHtml = (msg) => `<div class="on-empty"><img src="/static/images/ui/no_records.svg" alt="">${msg}</div>`;
+
+    document.getElementById('on-date').textContent = new Date().toLocaleDateString('en-US', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    // ── Period Picker ──
+    const PERIOD_KEY = 'on_period_v2';
+    const fromInput = document.getElementById('on-from-date');
+    const toInput = document.getElementById('on-to-date');
+    // Local-time YYYY-MM-DD (toISOString() shifts the day outside UTC).
+    function ymdLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function getWeekBounds(today) {
+        const dow = (today.getDay() - {{ first_day_of_week|default:1 }} + 7) % 7; // days since the configured first day of the week
+        const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
+        return [from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6)];
+    }
+    function presetRange(p) {
+        const t = new Date();
+        if (p === 'today') return [t, t];
+        if (p === 'this_week') return getWeekBounds(t);
+        if (p === 'last_week') return getWeekBounds(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 7));
+        if (p === 'this_month') return [new Date(t.getFullYear(), t.getMonth(), 1), new Date(t.getFullYear(), t.getMonth() + 1, 0)];
+        if (p === 'last_month') return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+        if (p === 'this_year') return [new Date(t.getFullYear(), 0, 1), new Date(t.getFullYear(), 11, 31)];
+        return null;
+    }
+    function initPeriod() {
+        const saved = sessionStorage.getItem(PERIOD_KEY);
+        if (saved) { try { const p = JSON.parse(saved); fromInput.value = p.from; toInput.value = p.to; return; } catch {} }
+        const [f, t] = presetRange('this_month');
+        fromInput.value = ymdLocal(f); toInput.value = ymdLocal(t);
+    }
+    function savePeriod() { sessionStorage.setItem(PERIOD_KEY, JSON.stringify({ from: fromInput.value, to: toInput.value })); }
+    function periodParams() { const f = fromInput.value, t = toInput.value; return (f && t) ? ("from_date=" + encodeURIComponent(f) + "&to_date=" + encodeURIComponent(t)) : ""; }
+    function urlWithPeriod(u) { return u + (u.includes('?') ? '&' : '?') + periodParams(); }
+    function fetchP(url) { return fetch(urlWithPeriod(url)); }
+    function syncPresetActive() {
+        document.querySelectorAll('.on-period-preset').forEach(b => {
+            const r = presetRange(b.dataset.preset);
+            b.classList.toggle('on-period-preset--active', !!r && fromInput.value === ymdLocal(r[0]) && toInput.value === ymdLocal(r[1]));
+        });
+    }
+    // Card tags: the period the cards are scoped to.
+    function applyPeriodLabels() {
+        const d = v => new Date(v + 'T00:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        if (!fromInput.value || !toInput.value) return;
+        document.querySelectorAll('[data-period-label]').forEach(el => { el.textContent = d(fromInput.value) + ' – ' + d(toInput.value); });
+    }
+    // Apply the period in place: remember it, re-mark the preset, then re-run every load.
+    function applyPeriod() {
+        savePeriod();
+        syncPresetActive();
+        applyPeriodLabels();
+        refreshAllData();
+    }
+    function setPreset(p) {
+        const [f, to] = presetRange(p);
+        fromInput.value = ymdLocal(f); toInput.value = ymdLocal(to);
+        applyPeriod();
+    }
+    document.querySelectorAll('.on-period-preset').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.preset)));
+    [fromInput, toInput].forEach(i => i.addEventListener('change', () => { if (fromInput.value && toInput.value) applyPeriod(); }));
+    initPeriod();
+    syncPresetActive();
+    applyPeriodLabels();
+
+    // ── Chart Customize ──
+    const CUST_KEY = 'on_chart_prefs';
+    function getDefaultOrder() { return Array.from(document.querySelectorAll('[data-chart-id]')).map(c => ({ id: c.dataset.chartId, visible: true })); }
+    function loadCustPrefs() { try { const r = localStorage.getItem(CUST_KEY); return r ? JSON.parse(r) : null; } catch { return null; } }
+    function saveCustPrefs(p) { localStorage.setItem(CUST_KEY, JSON.stringify(p)); }
+    function applyCustPrefs(p) {
+        if (!p) return;
+        const container = document.querySelector('.on-chart-grid');
+        const cards = {}; container.querySelectorAll('[data-chart-id]').forEach(c => { cards[c.dataset.chartId] = c; });
+        p.forEach(pr => { const card = cards[pr.id]; if (card) { container.appendChild(card); if (pr.visible === false) card.style.display = 'none'; else card.style.display = ''; } });
+        Object.keys(cards).forEach(id => { if (!p.find(pr => pr.id === id)) { container.appendChild(cards[id]); cards[id].style.display = ''; } });
+    }
+    applyCustPrefs(loadCustPrefs());
+
+    const custOverlay = document.getElementById('on-customize-overlay');
+    const custPanel = document.getElementById('on-customize-panel');
+    const custList = document.getElementById('on-customize-list');
+
+    function openCust() {
+        const prefs = loadCustPrefs() || getDefaultOrder();
+        const allCards = {}; document.querySelectorAll('[data-chart-id]').forEach(c => { allCards[c.dataset.chartId] = { id: c.dataset.chartId, label: c.dataset.chartLabel }; });
+        const ordered = []; prefs.forEach(p => { if (allCards[p.id]) ordered.push({ ...allCards[p.id], visible: p.visible !== false }); });
+        Object.keys(allCards).forEach(id => { if (!ordered.find(o => o.id === id)) ordered.push({ ...allCards[id], visible: true }); });
+        let html = ''; ordered.forEach((item, idx) => {
+            html += `<div class="on-cust-item" draggable="true" data-cust-id="${item.id}"><span class="on-cust-item__handle">&#x2630;</span><div class="on-cust-item__label">${item.label}</div><button class="on-cust-item__toggle ${item.visible ? 'on-cust-item__toggle--on' : ''}" data-cust-toggle="${item.id}"></button></div>`;
+        });
+        custList.innerHTML = html;
+        initCustDrag();
+        custOverlay.classList.add('on-customize-overlay--open'); custPanel.classList.add('on-customize-panel--open');
+    }
+    function closeCust() { custOverlay.classList.remove('on-customize-overlay--open'); custPanel.classList.remove('on-customize-panel--open'); }
+
+    function initCustDrag() {
+        let dragEl = null;
+        custList.querySelectorAll('.on-cust-item').forEach(item => {
+            item.addEventListener('dragstart', e => { dragEl = item; item.classList.add('on-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+            item.addEventListener('dragend', () => { if (dragEl) dragEl.classList.remove('on-dragging'); custList.querySelectorAll('.on-cust-item').forEach(i => i.classList.remove('on-drag-over')); dragEl = null; });
+            item.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (item !== dragEl) item.classList.add('on-drag-over'); });
+            item.addEventListener('dragleave', () => item.classList.remove('on-drag-over'));
+            item.addEventListener('drop', e => { e.preventDefault(); item.classList.remove('on-drag-over'); if (dragEl && item !== dragEl) { const items = Array.from(custList.querySelectorAll('.on-cust-item')); if (items.indexOf(dragEl) < items.indexOf(item)) item.parentNode.insertBefore(dragEl, item.nextSibling); else item.parentNode.insertBefore(dragEl, item); } });
+        });
+        custList.querySelectorAll('.on-cust-item__toggle').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); btn.classList.toggle('on-cust-item__toggle--on'); }));
+    }
+
+    function getCustState() { return Array.from(custList.querySelectorAll('.on-cust-item')).map(item => ({ id: item.dataset.custId, visible: item.querySelector('.on-cust-item__toggle').classList.contains('on-cust-item__toggle--on') })); }
+
+    document.getElementById('on-open-customize').addEventListener('click', openCust);
+    document.getElementById('on-close-customize').addEventListener('click', closeCust);
+    custOverlay.addEventListener('click', closeCust);
+    document.getElementById('on-save-customize').addEventListener('click', () => { const p = getCustState(); saveCustPrefs(p); applyCustPrefs(p); closeCust(); });
+    document.getElementById('on-reset-customize').addEventListener('click', () => { localStorage.removeItem(CUST_KEY); location.reload(); });
+
+    // ── Chart instance registry ──
+    // ApexCharts.render() always appends a new SVG into the target
+    // element rather than replacing it, so calling the same chart
+    // block twice (e.g. on auto-refresh) would stack duplicate
+    // charts on top of each other. Every chart goes through here so
+    // a refresh destroys the previous instance first.
+    const chartInstances = {};
+    function renderChart(key, el, options) {
+        if (!el) return null;
+        if (chartInstances[key]) {
+            chartInstances[key].destroy();
+            chartInstances[key] = null;
+        }
+        const chart = new ApexCharts(el, options);
+        chartInstances[key] = chart;
+        chart.render();
+        return chart;
+    }
+
+    // ── Auto-refresh ──
+    const REFRESH_INTERVAL = 300000; // 5 minutes
+    const REFRESH_KEY = 'on_auto_refresh';
+    let refreshTimer = null;
+    let lastRefresh = Date.now();
+    const refreshDot = document.getElementById('on-refresh-dot');
+    const refreshText = document.getElementById('on-refresh-text');
+    const refreshToggle = document.getElementById('on-refresh-toggle');
+    let autoRefreshOn = localStorage.getItem(REFRESH_KEY) !== 'off';
+
+    function updateRefreshText() {
+        const mins = Math.floor((Date.now() - lastRefresh) / 60000);
+        refreshText.textContent = mins < 1 ? '{% trans "Just now"|escapejs %}' : mins + '{% trans "m ago"|escapejs %}';
+    }
+    registerAutoRefresh(setInterval(updateRefreshText, 30000));
+
+    // Re-runs every data/chart load in place instead of reloading
+    // the whole document -- refreshAllData() is defined further
+    // down, once every load function it calls exists, but function
+    // declarations are hoisted so referencing it here is safe.
+    function startAutoRefresh() {
+        autoRefreshOn = true;
+        localStorage.setItem(REFRESH_KEY, 'on');
+        refreshDot.classList.add('on-refresh__dot--pulse');
+        refreshToggle.textContent = '⟳';
+        refreshToggle.title = '{% trans "Auto-refresh ON (5 min)"|escapejs %}';
+        // Wrapped so a hidden tab does not keep fetching; refreshes once on return.
+        const refreshTick = autoRefreshWhenVisible(() => {
+            lastRefresh = Date.now();
+            updateRefreshText();
+            refreshAllData();
+        });
+        refreshTimer = setInterval(refreshTick, REFRESH_INTERVAL);
+        registerAutoRefresh(refreshTimer);
+    }
+    function stopAutoRefresh() {
+        autoRefreshOn = false;
+        localStorage.setItem(REFRESH_KEY, 'off');
+        refreshDot.classList.remove('on-refresh__dot--pulse');
+        refreshToggle.textContent = '⏸';
+        refreshToggle.title = '{% trans "Auto-refresh OFF"|escapejs %}';
+        if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    }
+    refreshToggle.addEventListener('click', () => { if (autoRefreshOn) stopAutoRefresh(); else startAutoRefresh(); });
+    if (autoRefreshOn) startAutoRefresh(); else stopAutoRefresh();
+
+    // ─── KPI CARDS ───
+    function loadKpiCards() {
+        fetchP("{% url 'onboarding-dashboard-kpi' %}")
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('on-kpi-grid').innerHTML = `
+                <a href="{% url 'candidates-view' %}?in_onboarding_pipeline=true&filter_applied=on" class="on-kpi-card">
+                    <div class="on-kpi-card__icon on-kpi-card__icon--blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+                    <div class="on-kpi-card__label">{% trans "Onboarding Candidates"|escapejs %}</div>
+                    <div class="on-kpi-card__value">${data.total_candidates}</div>
+                </a>
+                <div class="on-kpi-card on-kpi-card--static" title="${'Candidate Rate In Final Stage = Finished (' + data.completed_all_time + ') / Total Onboarding (' + data.total_candidates + ') × 100 = ' + data.completion_rate + '%'}">
+                    <div class="on-kpi-card__icon on-kpi-card__icon--green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                    <div class="on-kpi-card__label">{% trans "Candidate Rate In Final Stage"|escapejs %}</div>
+                    <div class="on-kpi-card__value">${data.completion_rate}%</div>
+                    <div class="on-kpi-card__sub"><span class="on-badge on-badge--green">${data.completed_all_time}/${data.total_candidates} {% trans "Finished"|escapejs %}</span></div>
+                </div>
+                <a href="{% url 'candidate-tasks-view' %}?status=stuck&filter_applied=on" class="on-kpi-card">
+                    <div class="on-kpi-card__icon on-kpi-card__icon--red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg></div>
+                    <div class="on-kpi-card__label">{% trans "Stucked Tasks"|escapejs %}</div>
+                    <div class="on-kpi-card__value">${data.stuck_tasks}</div>
+                    <div class="on-kpi-card__sub">${data.stuck_tasks > 0 ? '<span class="on-badge on-badge--red">' + data.stuck_tasks + '/' + data.total_tasks + ' {% trans "Tasks"|escapejs %}</span>' : ''}</div>
+                </a>
+                <a href="{% url 'candidates-view' %}?portal_incomplete=true&filter_applied=on" class="on-kpi-card">
+                    <div class="on-kpi-card__icon on-kpi-card__icon--purple"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
+                    <div class="on-kpi-card__label">{% trans "Portal Incomplete"|escapejs %}</div>
+                    <div class="on-kpi-card__value">${data.portal_incomplete}</div>
+                    <div class="on-kpi-card__sub"><span class="on-badge on-badge--purple">${data.portal_incomplete}/${data.portal_sent} {% trans "Pending"|escapejs %}</span></div>
+                </a>`;
+        });
+    }
+    loadKpiCards();
+
+    // ─── OFFER LETTER STATUS ───
+    // Reuses the exact same endpoint/chart as the Recruitment dashboard's
+    // own "Offer Letter Status" card (recruitment/dashboard.py::
+    // recruitment_offer_status) -- org-wide candidate offer status, not
+    // scoped to onboarding, same as there.
+    function loadOfferStatus() {
+        fetchP("{% url 'recruitment-dashboard-offer-status' %}")
+        .then(r => r.json())
+        .then(data => {
+            const total = data.data.reduce((a, b) => a + b, 0);
+            if (!total) { PieLegend.clearFor(document.querySelector("#chart-offer-status")); document.querySelector("#chart-offer-status").innerHTML = emptyHtml('{% trans "No candidates"|escapejs %}'); return; }
+            const offerColors = ['#94a3b8', '#f59e0b', '#22c55e', '#ef4444', '#E54F38'];
+            renderChart('offer-status', document.querySelector("#chart-offer-status"), PieLegend.options(document.querySelector("#chart-offer-status"), () => chartInstances['offer-status'], 'statuses', {
+                series: data.data,
+                chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit',
+                    events: { dataPointSelection: (e, ctx, config) => {
+                        const status = data.statuses[config.dataPointIndex];
+                        window.location.href = "{% url 'candidate-view' %}?offer_letter_status=" + status;
+                    }}
+                },
+                labels: data.labels,
+                colors: offerColors,
+                plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Total"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a,b)=>a+b,0) } } } } },
+                stroke: { width: 2, colors: [cardBg] },
+                dataLabels: { enabled: false },
+                legend: { position: 'bottom', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                tooltip: { theme: isDark ? 'dark' : 'light' },
+            }));
+        });
+    }
+    loadOfferStatus();
+
+    // ─── BY JOB POSITION ───
+    let byPositionData = null;
+    const byPositionLegend = PieLegend.forChart(
+        document.querySelector("#chart-on-position"), () => chartInstances['by-position'], '{% trans "more"|escapejs %}',
+        { onChange: () => drawByPosition() }
+    );
+    function drawByPosition() {
+        const data = byPositionData;
+        if (!data) return;
+        const picked = new Set(byPositionLegend.selectedNames());
+        const colorMap = new Map(data.positions.map((p, i) => [p.position, PieLegend.color(i, COLORS)]));
+        const positions = data.positions.filter(p => picked.has(p.position));
+        renderChart('by-position', document.querySelector("#chart-on-position"), {
+            series: [{ name: '{% trans "Candidates"|escapejs %}', data: positions.map(p => p.count) }],
+            chart: { type: 'bar', height: 260, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                events: { dataPointSelection: (e, ctx, cfg) => {
+                    const pos = positions[cfg.dataPointIndex];
+                    // in_onboarding_pipeline, not start_onboard=true -- this
+                    // chart counts every pipeline candidate (CandidateStage-
+                    // based, same as the "Onboarding Candidates" tile), and
+                    // some of them don't have start_onboard set, so that flag
+                    // would silently drop candidates the chart still counted.
+                    // job_position_id alone overcorrects the other way,
+                    // matching every recruitment candidate for that position
+                    // whether or not they're actually onboarding.
+                    if (pos && pos.position_id) window.location.href = "{% url 'candidates-view' %}?job_position_id=" + pos.position_id + "&in_onboarding_pipeline=true&filter_applied=on";
+                }}
+            },
+            colors: positions.map(p => colorMap.get(p.position)),
+            plotOptions: { bar: { borderRadius: 6, horizontal: true, barHeight: '55%', distributed: true } },
+            xaxis: { categories: positions.map(p => p.position), min: 0, labels: { style: { colors: textColor }, formatter: v => Number.isInteger(Number(v)) ? v : '' } },
+            yaxis: { labels: { style: { colors: textColor, fontSize: '11px' } } },
+            grid: { borderColor: gridColor },
+            dataLabels: { enabled: true, style: { fontSize: '11px' } },
+            legend: { show: false },
+            tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: v => v + ' candidates' } },
+            states: { hover: { filter: { type: 'darken', value: 0.85 } } },
+        });
+    }
+    function loadByPosition() {
+        fetchP("{% url 'onboarding-dashboard-position' %}")
+        .then(r => r.json())
+        .then(data => {
+            byPositionData = data;
+            if (!data.positions.length) {
+                document.querySelector("#chart-on-position").innerHTML = emptyHtml('{% trans "No data"|escapejs %}');
+                byPositionLegend.clear();
+                return;
+            }
+            byPositionLegend.set(data.positions.map((p, i) => ({ name: p.position, value: p.count, color: PieLegend.color(i, COLORS) })));
+            drawByPosition();
+        });
+    }
+    loadByPosition();
+
+    // ─── FINAL STAGE BY POSITION ───
+    let completionTrendData = null;
+    const completionTrendLegend = PieLegend.forChart(
+        document.querySelector("#chart-completion-trend"), () => chartInstances['completion-trend'], '{% trans "more"|escapejs %}',
+        { onChange: () => drawCompletionTrend() }
+    );
+    function drawCompletionTrend() {
+        const data = completionTrendData;
+        if (!data) return;
+        const picked = new Set(completionTrendLegend.selectedNames());
+        const colorMap = new Map(data.positions.map((p, i) => [p.position, PieLegend.color(i, COLORS)]));
+        const positions = data.positions.filter(p => picked.has(p.position));
+        renderChart('completion-trend', document.querySelector("#chart-completion-trend"), {
+            series: [{ name: '{% trans "Final Stage"|escapejs %}', data: positions.map(p => p.count) }],
+            chart: { type: 'bar', height: 260, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                events: { dataPointSelection: (e, ctx, config) => {
+                    const pos = positions[config.dataPointIndex];
+                    // in_final_onboarding_stage, not start_onboard=true -- this
+                    // chart counts only candidates who've actually reached the
+                    // final stage for that position, which start_onboard=true
+                    // overcounts (it also matches onboarding candidates still
+                    // mid-pipeline, not just the ones at the final stage).
+                    if (pos && pos.position_id) window.location.href = "{% url 'candidates-view' %}?job_position_id=" + pos.position_id + "&in_final_onboarding_stage=true&filter_applied=on";
+                }}
+            },
+            colors: positions.map(p => colorMap.get(p.position)),
+            plotOptions: { bar: { borderRadius: 6, borderRadiusApplication: 'end', columnWidth: '45%', distributed: true } },
+            xaxis: { categories: positions.map(p => p.position), labels: { show: false }, axisBorder: { show: false }, axisTicks: { show: false } },
+            yaxis: { labels: { style: { colors: textColor } }, min: 0, forceNiceScale: true },
+            grid: { borderColor: gridColor, strokeDashArray: 4 },
+            dataLabels: { enabled: true, style: { fontSize: '12px' }, background: { enabled: false }, offsetY: -20 },
+            legend: { show: false },
+            tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: v => v + ' candidate(s)' } },
+        });
+    }
+    function loadCompletionTrend() {
+        fetchP("{% url 'onboarding-dashboard-completion-trend' %}")
+        .then(r => r.json())
+        .then(data => {
+            completionTrendData = data;
+            if (!data.positions.length) {
+                document.querySelector("#chart-completion-trend").innerHTML = emptyHtml('{% trans "No candidates"|escapejs %}');
+                completionTrendLegend.clear();
+                return;
+            }
+            completionTrendLegend.set(data.positions.map((p, i) => ({ name: p.position, value: p.count, color: PieLegend.color(i, COLORS) })));
+            drawCompletionTrend();
+        });
+    }
+    loadCompletionTrend();
+
+    // ─── MY TASKS ───
+    function loadMyTasks() {
+        fetchP("{% url 'onboarding-dashboard-my-tasks' %}")
+        .then(r => r.json())
+        .then(data => {
+            const el = document.getElementById('on-my-tasks');
+            const countBadge = document.getElementById('on-my-tasks-count');
+            countBadge.textContent = data.tasks.length;
+            countBadge.hidden = !data.tasks.length;
+            if (!data.tasks.length) { el.innerHTML = '<div class="on-info-panel__empty">{% trans "No pending tasks"|escapejs %}</div>'; return; }
+            el.innerHTML = data.tasks.map(t => {
+                const color = t.progress >= 80 ? '#22c55e' : t.progress >= 40 ? '#f59e0b' : '#3b82f6';
+                return `<a class="on-cand-item" href="{% url 'candidate-tasks-view' %}?onboarding_task_id=${t.id}&task_manager={{ request.user.employee_get.id }}&filter_applied=on" style="text-decoration:none;color:inherit;">
+                    <div class="on-cand-item__info">
+                        <div class="on-cand-item__name">${escHtml(t.title)}</div>
+                        <div class="on-cand-item__detail">${escHtml(t.stage)} · ${t.done}/${t.total} {% trans "done"|escapejs %}</div>
+                    </div>
+                    <div class="on-cand-item__progress">
+                        <div class="on-cand-item__bar"><div class="on-cand-item__fill" style="width:${t.progress}%;background:${color};"></div></div>
+                        <div class="on-cand-item__pct" style="color:${color};">${t.progress}%</div>
+                    </div>
+                </a>`;
+            }).join('');
+        }).catch(() => {
+            document.getElementById('on-my-tasks').innerHTML = '<div class="on-info-panel__empty">{% trans "No data"|escapejs %}</div>';
+            document.getElementById('on-my-tasks-count').hidden = true;
+        });
+    }
+    loadMyTasks();
+
+    // ── Re-run every load/chart function above in place (used by the
+    // auto-refresh timer instead of location.reload()).
+    function refreshAllData() {
+        loadKpiCards();
+        loadOfferStatus();
+        loadByPosition();
+        loadCompletionTrend();
+        loadMyTasks();
+    }
+
+})();
+</script>
+{% endblock %}

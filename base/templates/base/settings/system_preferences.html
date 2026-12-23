@@ -1,0 +1,110 @@
+{% extends 'settings.html' %}
+{% block settings %}
+    {% load i18n %}
+    {% load horillafilters %}
+
+    <div class="mb-4">
+        <h4 class="text-base font-semibold text-[#333]">{% trans "System Preferences" %}</h4>
+        <p class="text-xs text-gray-500 mt-1">
+            {% trans "Configure system defaults, display formatting, and data access controls." %}
+        </p>
+    </div>
+
+    {% if perms.base.change_announcementexpire or perms.base.view_dynamicpagination %}
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h5 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+                {% trans "General Defaults" %}
+            </h5>
+            <div class="p-4">
+                {% if perms.base.change_announcementexpire %}
+                    {% include "announcement/expiry_day.html" %}
+                {% endif %}
+                {% if perms.base.view_dynamicpagination %}
+                    {% include "base/dynamic_pagination/pagination_settings.html" %}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if perms.employee.change_employeegeneralsetting or "payroll"|app_installed and perms.payroll.view_payrollsettings or perms.base.view_company %}
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h5 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+                {% trans "Formatting & Localization" %}
+            </h5>
+            <div class="p-4">
+                {% if perms.employee.change_employeegeneralsetting %}
+                    {% include "settings/settings.html" %}
+                {% endif %}
+                {% if "payroll"|app_installed and perms.payroll.view_payrollsettings %}
+                    {% include "payroll/settings/payroll_settings.html" %}
+                {% endif %}
+                {% if perms.base.view_company %}
+                    {% include "base/settings/date_time_format_section.html" %}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if perms.horilla_audit.view_accountblockunblock or perms.horilla_audit.view_historytrackingfields or perms.base.view_defaultexportpermission or perms.base.view_forcepasswordchangesetting %}
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h5 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+                {% trans "Data & Access Controls" %}
+            </h5>
+            <div class="p-4">
+                {% if perms.horilla_audit.view_accountblockunblock %}
+                    {% include "base/audit_tag/employee_account_block_unblock.html" %}
+                {% endif %}
+                {% if perms.horilla_audit.view_historytrackingfields %}
+                    {% include "base/audit_tag/history_tracking_fields.html" %}
+                {% endif %}
+                {% if perms.base.view_defaultexportpermission %}
+                    {% include "base/settings/default_export_access_toggle.html" %}
+                {% endif %}
+                {% if perms.base.view_forcepasswordchangesetting %}
+                    {% include "base/settings/force_password_change_toggle.html" %}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if perms.base.view_companylanguagesetting %}
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h5 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+                {% trans "Languages" %}
+            </h5>
+            <div class="p-4">
+                {% include "base/settings/language_settings.html" %}
+            </div>
+        </div>
+    {% endif %}
+    {% comment %}
+        About. Unpermissioned on purpose -- the page is @login_required and
+        every signed-in user benefits from being able to read their own version
+        back when reporting a problem. Nothing here is sensitive to an
+        authenticated user; the version is deliberately kept out of /health/
+        and /ready/, which are public.
+    {% endcomment %}
+    <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+        <h5 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+            {% trans "About" %}
+        </h5>
+        <div class="p-4">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                    <p class="text-sm text-[#333]">
+                        {% trans "Horilla HR" %}
+                        <span class="font-semibold select-text">{{ horilla_version }}</span>
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">
+                        {% trans "Quote this version when reporting a problem." %}
+                    </p>
+                </div>
+                <a href="https://github.com/horilla/horilla-hr/releases/tag/{{ horilla_version }}"
+                   target="_blank" rel="noopener noreferrer"
+                   class="text-xs text-primary-600 hover:underline">
+                    {% trans "Release notes" %}
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock settings %}

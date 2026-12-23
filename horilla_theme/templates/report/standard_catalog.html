@@ -1,0 +1,1356 @@
+{% extends "index.html" %}
+{% load static i18n %}
+
+{% block content %}
+<style>
+    .sr-tabs-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sr-tabs-row-top .oh-btn { flex-shrink: 0; }
+
+    /* Chip tabs with a count badge, styled like HorillaTabView. */
+    #srTabs { display: flex; gap: 8px; margin-bottom: 4px; }
+    #srTabs .sr-tab {
+        cursor: pointer;
+        background: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        border: 1px solid #f6f6f6;
+        color: #1f2937;
+        transition: all 300ms;
+    }
+    .dark #srTabs .sr-tab { border-color: hsl(0, 0%, 25%); color: hsl(0, 0%, 85%); }
+    #srTabs .sr-tab--active {
+        background-color: var(--primary-300, #fcedeb);
+        color: var(--primary-600, #E54F38);
+        border-color: var(--primary-600, #E54F38);
+    }
+    .dark #srTabs .sr-tab--active { background-color: color-mix(in srgb, var(--primary-600, #E54F38) 16%, transparent); color: var(--primary-600, #E54F38); border-color: var(--primary-600, #E54F38); }
+    #srTabs .sr-tab__badge {
+        min-width: 24px;
+        height: 24px;
+        padding: 0 4px;
+        background: var(--primary-600, #E54F38);
+        border-radius: 999px;
+        color: #fff;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sr-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+    .sr-toolbar[hidden] { display: none; }
+    /* Audit and Schedule tabs bring their own nav, so hide the Browse controls. */
+    .sr-toolbar--minimal .sr-toolbar-controls-card { display: none; }
+    #srTabsRow { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .sr-toolbar-controls-card { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sr-search { position: relative; flex: 1; min-width: 200px; max-width: 420px; }
+
+    /* Sort and Recent dropdown panels. */
+    .sr-sort-menu { min-width: 180px; padding: 6px; right: 0; }
+    .sr-sort-option {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 10px;
+        border: none;
+        background: transparent;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .sr-sort-option:hover { background: hsl(0, 0%, 95%); }
+    .dark .sr-sort-option:hover { background: hsl(0, 0%, 22%); }
+
+    .sr-chip-menu { min-width: 220px; max-width: 280px; max-height: 320px; overflow-y: auto; padding: 6px; right: 0; }
+    .sr-chip-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        padding: 8px 10px;
+        border: none;
+        background: transparent;
+        border-radius: 6px;
+        font-size: 14px;
+        color: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sr-chip-item ion-icon { color: var(--primary-600, #E54F38); flex-shrink: 0; }
+    .sr-chip-empty { padding: 8px 10px; white-space: normal; font-size: 14px; color: #666; }
+    .dark .sr-chip-empty { color: hsl(0, 0%, 65%); }
+    .sr-chip-item:hover { background: hsl(0, 0%, 95%); }
+    .dark .sr-chip-item:hover { background: hsl(0, 0%, 22%); }
+
+    .sr-browse-layout {
+        display: grid;
+        grid-template-columns: 190px 1fr;
+        gap: 24px;
+        align-items: start;
+        min-width: 0;
+    }
+    @media (max-width: 900px) {
+        .sr-browse-layout { grid-template-columns: 1fr; }
+        .sr-rail { display: none; }
+    }
+    .sr-rail { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+    .sr-rail-heading { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 8px 10px 8px; color: #666; }
+    .sr-rail-heading:first-child { padding-top: 0; }
+    .dark .sr-rail-heading { color: hsl(0, 0%, 65%); }
+    .sr-rail-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: hsl(0, 0%, 30%);
+        text-decoration: none;
+        gap: 6px;
+    }
+    .dark .sr-rail-link { color: hsl(0, 0%, 80%); }
+    .sr-rail-link:hover { background: hsl(213, 22%, 93%); color: inherit; }
+    .dark .sr-rail-link:hover { background: hsl(0, 0%, 20%); }
+    .sr-rail-link--hidden { display: none; }
+    .sr-rail-link--active { background: var(--primary-100, #FFF5F1); color: var(--primary-600, #E54F38); }
+    .dark .sr-rail-link--active { background: rgba(229, 79, 56, .16); color: var(--primary-500, #F7C8C1); }
+    .sr-count-badge { font-size: 12px; color: #666; }
+    .dark .sr-count-badge { color: hsl(0, 0%, 65%); }
+    .sr-saved-view {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 10px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: hsl(0, 0%, 30%);
+        cursor: pointer;
+        gap: 6px;
+    }
+    .dark .sr-saved-view { color: hsl(0, 0%, 80%); }
+    .sr-saved-view:hover { background: hsl(213, 22%, 93%); }
+    .dark .sr-saved-view:hover { background: hsl(0, 0%, 20%); }
+    .sr-saved-view--active { background: var(--primary-100, #FFF5F1); color: var(--primary-600, #E54F38); }
+    .dark .sr-saved-view--active { background: rgba(229, 79, 56, .16); color: var(--primary-500, #F7C8C1); }
+    .sr-saved-view__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sr-saved-view__icon {
+        font-size: 13px;
+        vertical-align: -1px;
+        margin-right: 2px;
+    }
+    .sr-saved-view__del {
+        /* Hidden with opacity, not display:none, so hover-then-click stays reliable. */
+        flex-shrink: 0;
+        opacity: 0;
+        color: #999;
+        font-size: 15px;
+        line-height: 1;
+        transition: opacity 0.12s ease;
+    }
+    .sr-saved-view:hover .sr-saved-view__del,
+    .sr-saved-view:focus-within .sr-saved-view__del { opacity: 1; }
+    .sr-saved-view__del:hover { color: var(--primary-600, #E54F38); }
+    .oh-input--error { border-color: #B42318 !important; }
+    .sr-save-view-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary-600, #E54F38);
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-align: left;
+    }
+    .sr-save-view-btn:hover { background: var(--primary-100, #FFF5F1); border-radius: 6px; }
+    .dark .sr-save-view-btn:hover { background: rgba(229, 79, 56, .16); }
+
+    .sr-sections { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+    .sr-section--hidden { display: none; }
+    .sr-section__head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .sr-section__icon {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+    .sr-section__title { font-family: inherit; font-weight: 700; font-size: 15px; }
+
+    .sr-rows { background: hsl(0, 0%, 100%); border: 1px solid #ebebeb; border-radius: 6px; overflow: hidden; }
+    .dark .sr-rows { background: hsl(0, 0%, 16%); border-color: hsl(0, 0%, 25%); }
+    /* Left border is colored per domain. */
+    .sr-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #ebebeb; border-left: 3.4px solid transparent; cursor: pointer; }
+    .dark .sr-row { border-color: hsl(0, 0%, 25%); }
+    .sr-row:last-child { border-bottom: none; }
+    .sr-row:hover { background: hsl(213, 22%, 96%); }
+    .dark .sr-row:hover { background: hsl(0, 0%, 18%); }
+    .sr-row--hidden { display: none; }
+    /* Rows belonging to the active saved view. */
+    .sr-row.is-selected { background: var(--primary-100, #FFF5F1); }
+    .dark .sr-row.is-selected { background: rgba(229, 79, 56, .14); }
+    .sr-row__body { flex: 1; min-width: 0; }
+    .sr-row__name { font-weight: 600; font-size: 14px; line-height: 1.4; }
+    /* Single-line description so every row has the same height. */
+    .sr-row__desc {
+        margin-top: 1px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #666;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dark .sr-row__desc { color: hsl(0, 0%, 65%); }
+    .sr-row__meta {
+        width: 150px;
+        text-align: right;
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-size: 12px;
+        color: #666;
+    }
+    .dark .sr-row__meta { color: hsl(0, 0%, 65%); }
+    .sr-row__actions { display: flex; gap: 4px; flex-shrink: 0; }
+    /* Hover tint for the favorite and schedule buttons. */
+    .sr-row__btn:hover { background: var(--primary-100, #FFF5F1); color: var(--primary-600, #E54F38); }
+    .sr-fav-btn.is-on { color: var(--primary-600, #E54F38); }
+
+    /* Grid view: the same rows restyled as cards. */
+    .sr-sections.sr-view--grid .sr-rows {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+        background: transparent;
+        border: none;
+    }
+    /* Icon and title on top, full-width description below. */
+    .sr-sections.sr-view--grid .sr-row.sr-row--hidden { display: none; }
+    .sr-sections.sr-view--grid .sr-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "name"
+            "desc"
+            "meta";
+        row-gap: 8px;
+        align-content: start;
+        align-items: center;
+        background: hsl(0, 0%, 100%);
+        border: 1px solid #ebebeb;
+        border-left-width: 3.4px;
+        border-radius: 6px;
+        box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.05);
+        padding: 12px 14px;
+        min-width: 0;
+        transition: box-shadow .15s ease, border-color .15s ease;
+    }
+    .sr-sections.sr-view--grid .sr-row:hover {
+        background: hsl(0, 0%, 100%);
+        border-color: #d9d9d9;
+        box-shadow: 0px 2px 14px rgba(0, 0, 0, 0.09);
+    }
+    .dark .sr-sections.sr-view--grid .sr-row:hover {
+        background: #242424;
+        border-color: hsl(0, 0%, 32%);
+    }
+    .sr-sections.sr-view--grid .sr-row.is-selected {
+        border-color: var(--primary-600, #E54F38);
+        box-shadow: 0 0 0 1px var(--primary-600, #E54F38);
+    }
+    .dark .sr-sections.sr-view--grid .sr-row {
+        background: #242424;
+        border-color: hsl(0, 0%, 25%);
+    }
+    /* Checkbox sits in the top-left corner, shown on hover or when checked. */
+    .sr-sections.sr-view--grid .sr-row__check {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity .12s ease;
+    }
+    .sr-sections.sr-view--grid .sr-row:hover .sr-row__check,
+    .sr-sections.sr-view--grid .sr-row:focus-within .sr-row__check,
+    .sr-sections.sr-view--grid .sr-row.is-checked .sr-row__check {
+        opacity: 1;
+    }
+    /* In grid mode the body's children are placed on the card grid directly. */
+    .sr-sections.sr-view--grid .sr-row__body {
+        display: contents;
+    }
+    .sr-sections.sr-view--grid .sr-row__name {
+        grid-area: name;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+        /* Two lines maximum. */
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        /* Leave room for the checkbox and the action buttons. */
+        padding-left: 26px;
+        padding-right: 56px;
+    }
+    .sr-sections.sr-view--grid .sr-row__desc {
+        grid-area: desc;
+        margin-top: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #666;
+        overflow-wrap: break-word;
+        /* Reset the list view's single-line truncation. */
+        white-space: normal;
+        text-overflow: clip;
+        /* Three lines maximum; the full text is in the tooltip. */
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        cursor: help;
+    }
+    .dark .sr-sections.sr-view--grid .sr-row__desc { color: hsl(0, 0%, 65%); }
+    .sr-sections.sr-view--grid .sr-row__meta {
+        grid-area: meta;
+        align-self: start;
+        width: auto;
+        min-width: 0;
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 12px;
+        color: #8a8a8a;
+        padding-top: 6px;
+        border-top: 1px solid #f2f2f2;
+    }
+    .dark .sr-sections.sr-view--grid .sr-row__meta {
+        color: hsl(0, 0%, 58%);
+        border-top-color: hsl(0, 0%, 24%);
+    }
+    /* Actions pinned to the top-right. */
+    .sr-sections.sr-view--grid .sr-row__actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 2;
+    }
+    .sr-row__check { display: none; }
+    .sr-sections.sr-view--grid .sr-row__check { display: flex; }
+    .sr-row__check .oh-input__checkbox {
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        margin-bottom: 0;
+        border-radius: 3px;
+    }
+
+    .sr-sections:not(.sr-view--grid) .sr-row__check {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Bulk action bar, shown once rows are checked. */
+    .sr-bulk-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--primary-100, #FFF5F1);
+        border: 1px solid var(--primary-500, #F7C8C1);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 14px;
+    }
+    .dark .sr-bulk-bar { background: rgba(229, 79, 56, .14); border-color: rgba(229, 79, 56, .35); }
+    .sr-bulk-bar[hidden] { display: none; }
+    .sr-bulk-bar__count { font-size: 13px; font-weight: 600; color: var(--primary-600, #E54F38); }
+    .sr-bulk-bar__actions { display: flex; gap: 8px; }
+
+    .sr-no-results { text-align: center; padding: 60px 0; font-size: 14px; color: #666; }
+    .dark .sr-no-results { color: hsl(0, 0%, 65%); }
+
+    .sr-tab-panel[hidden] { display: none; }
+
+</style>
+
+<div id="relatedModel"></div>
+
+<div class="oh-wrapper">
+<div class="bg-white p-3 rounded-md shadow-card">
+
+    <div class="sr-toolbar" id="srToolbar">
+        <div id="srTabsRow">
+            <div class="sr-tabs-row-top">
+                <div id="srTabs">
+                    <button type="button" class="sr-tab sr-tab--active" data-tab="browse">
+                        <span class="sr-tab__badge">{{ report_count }}</span>
+                        {% trans "Browse" %}
+                    </button>
+                    {% if can_view_audit %}
+                    <button type="button" class="sr-tab" data-tab="audit">
+                        <span class="sr-tab__badge">{{ audit_count }}</span>
+                        {% trans "Audit" %}
+                    </button>
+                    {% endif %}
+                    <button type="button" class="sr-tab" data-tab="subs">
+                        <span class="sr-tab__badge">{{ subscription_count }}</span>
+                        {% trans "Schedule" %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="sr-toolbar-controls-card">
+                <div class="flex flex-wrap justify-between items-center w-full gap-2">
+                <h3 class="text-lg font-semibold">{% trans "Standard Reports" %}</h3>
+                <div class="flex flex-wrap gap-1">
+                <div class="relative sr-search">
+                    <input
+                        type="text"
+                        id="srSearchInput"
+                        class="text-color-600 ps-8 p-1.5 pb-2 placeholder:text-xs w-full border border-primary-500 rounded-md focus-visible:outline-0 placeholder:text-dark-100 text-sm [transition:.3s] focus:border-primary-600"
+                        placeholder="{% trans 'Search reports…' %}"
+                        aria-label="{% trans 'Search Input' %}"
+                        autocomplete="off"
+                    >
+                    <i class="fas fa-search absolute left-3 top-[1px] bottom-0 m-auto flex items-center opacity-50 text-xs"></i>
+                </div>
+
+                <div class="flex gap-1 text-[#000]" id="srViewToggle">
+                    <button type="button" class="tab-btn bg-white px-4 py-2 rounded-md text-xs flex items-center gap-2 border transition duration-300 border-primary-500 nav-view-btn oh-view-btn--active" data-view="list" title="{% trans 'List view' %}">
+                        <ion-icon name="list-outline"></ion-icon>
+                    </button>
+                    <button type="button" class="tab-btn bg-white px-4 py-2 rounded-md text-xs flex items-center gap-2 border transition duration-300 border-primary-500 nav-view-btn" data-view="grid" title="{% trans 'Grid view' %}">
+                        <ion-icon name="grid-outline"></ion-icon>
+                    </button>
+                </div>
+
+                <div class="relative dropdown-wrapper">
+                    <button type="button" class="px-5 py-2 h-full bg-[white] rounded-md text-xs flex items-center gap-2 border border-primary-500 hover:border-primary-600 transition duration-300 cursor-pointer">
+                        <ion-icon name="swap-vertical-outline"></ion-icon>
+                        {% trans "Sort" %}
+                    </button>
+                    <div class="dropdown-content absolute z-10 bg-white rounded-lg [box-shadow:0px_0px_20px_0px_rgb(0_0_0_/_8%)] sr-sort-menu">
+                        <button type="button" class="sr-sort-option" data-sort="domain">{% trans "Domain order" %}</button>
+                        <button type="button" class="sr-sort-option" data-sort="name">{% trans "Name (A–Z)" %}</button>
+                        <button type="button" class="sr-sort-option" data-sort="name-desc">{% trans "Name (Z–A)" %}</button>
+                        <button type="button" class="sr-sort-option" data-sort="recent">{% trans "Most recently run" %}</button>
+                    </div>
+                </div>
+
+                <div
+                    class="relative dropdown-wrapper"
+                    hx-get="{% url 'standard-report-recent-chips' %}"
+                    hx-trigger="mouseenter"
+                    hx-target="find .dropdown-content"
+                    hx-swap="innerHTML"
+                >
+                    <button type="button" class="px-5 py-2 h-full bg-[white] rounded-md text-xs flex items-center gap-2 border border-primary-500 hover:border-primary-600 transition duration-300 cursor-pointer">
+                        <ion-icon name="time-outline"></ion-icon>
+                        {% trans "Recent" %}
+                    </button>
+                    <div class="dropdown-content absolute z-10 bg-white rounded-lg [box-shadow:0px_0px_20px_0px_rgb(0_0_0_/_8%)] sr-chip-menu">
+                        {% for report in recent %}
+                        <button
+                            type="button"
+                            class="sr-chip-item"
+                            data-toggle="oh-modal-toggle"
+                            data-target="#genericModal"
+                            hx-get="{% url 'standard-report-print-filters' report.slug %}"
+                            hx-target="#genericModalBody"
+                        >{{ report.name }}</button>
+                        {% empty %}
+                        <div class="sr-chip-empty text-muted small">{% trans "No recent reports yet." %}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tabBrowse" class="sr-tab-panel">
+        {% if sections %}
+        <div class="sr-workspace" id="srWorkspace">
+            <div>
+                <div class="sr-bulk-bar" id="srBulkBar" hidden>
+                    <span class="sr-bulk-bar__count" id="srBulkCount"></span>
+                    <div class="sr-bulk-bar__actions">
+                        <button type="button" class="oh-btn oh-btn--secondary-outline oh-btn--small" id="srBulkExport">{% trans "Export selected" %}</button>
+                        <button type="button" class="oh-btn oh-btn--secondary-outline oh-btn--small" id="srBulkSubscribe">{% trans "Schedule selected" %}</button>
+                        <button type="button" class="oh-btn oh-btn--secondary-outline oh-btn--small" id="srBulkAddToView">{% trans "Add to view…" %}</button>
+                    </div>
+                </div>
+
+                <div class="sr-browse-layout">
+                    <nav class="sr-rail">
+                        <div class="sr-rail-heading">{% trans "Categories" %}</div>
+                        {% for section in sections %}
+                        <a href="#" class="sr-rail-link" data-rail="{{ section.domain }}" data-scroll-to="sec-{{ section.domain }}">
+                            <span>{{ section.label }}</span>
+                            <span class="sr-count-badge">{{ section.reports|length }}</span>
+                        </a>
+                        {% endfor %}
+
+                        <div class="sr-rail-heading">{% trans "Saved views" %}</div>
+                        <div
+                            id="srFavoritesView"
+                            class="sr-saved-view"
+                            data-view-slugs="[{% for r in favorites %}&quot;{{ r.slug }}&quot;{% if not forloop.last %},{% endif %}{% endfor %}]"
+                        >
+                            <span class="sr-saved-view__name">
+                                <ion-icon name="star" class="sr-saved-view__icon"></ion-icon>
+                                {% trans "My favorites" %}
+                            </span>
+                            <span class="sr-count-badge">{{ favorites|length }}</span>
+                        </div>
+                        <div id="srSavedViewsList">
+                            {% for view in saved_views %}
+                            <div class="sr-saved-view" data-view-id="{{ view.id }}" data-view-slugs="{{ view.slugs_json|escape }}">
+                                <span class="sr-saved-view__name">{{ view.name }}</span>
+                                <span class="sr-saved-view__del" data-view-id="{{ view.id }}" title="{% trans 'Delete view' %}">×</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button type="button" class="sr-save-view-btn" id="srCreateViewBtn">+ {% trans "Save view" %}</button>
+                    </nav>
+
+                    <div class="sr-sections max-h-[calc(100vh_-_260px)] overflow-y-auto" id="srSections">
+                        {% for section in sections %}
+                        <section id="sec-{{ section.domain }}" class="sr-section" data-domain="{{ section.domain }}">
+                            <div class="sr-section__head">
+                                <span class="sr-section__icon" style="background:{{ section.soft }};color:{{ section.color }};">
+                                    <ion-icon name="{{ section.icon }}"></ion-icon>
+                                </span>
+                                <span class="sr-section__title">{{ section.label }}</span>
+                                <span class="sr-count-badge sr-section__count">
+                                    {% blocktrans count counter=section.reports|length %}{{ counter }} report{% plural %}{{ counter }} reports{% endblocktrans %}
+                                </span>
+                            </div>
+                            <div class="sr-rows">
+                                {% for report in section.reports %}
+                                <div
+                                    class="sr-row"
+                                    style="border-left-color:{{ section.color }};"
+                                    data-slug="{{ report.slug }}"
+                                    data-name="{{ report.name|lower }}"
+                                    data-search="{{ report.name|lower }} {{ report.description|lower }}"
+                                    data-order="{{ forloop.counter }}"
+                                    data-last-run="{% if report.last_run %}{{ report.last_run|date:'c' }}{% endif %}"
+                                    data-toggle="oh-modal-toggle"
+                                    data-target="#genericModal"
+                                    hx-get="{{ report.print_url }}"
+                                    hx-target="#genericModalBody"
+                                >
+                                    <label class="sr-row__check" onclick="event.stopPropagation();">
+                                        <input type="checkbox" class="oh-input oh-input__checkbox sr-bulk-check" data-slug="{{ report.slug }}">
+                                    </label>
+                                    <div class="sr-row__body">
+                                        <div class="sr-row__name">{{ report.name }}</div>
+                                        <div class="sr-row__desc" title="{{ report.description }}">{{ report.description }}</div>
+                                    </div>
+                                    <div class="sr-row__meta">
+                                        {% if report.last_run %}{% blocktrans with t=report.last_run|timesince %}{{ t }} ago{% endblocktrans %}{% else %}—{% endif %}
+                                    </div>
+                                    <div class="sr-row__actions">
+                                        <button
+                                            type="button"
+                                            class="oh-btn oh-btn--sq-sm oh-btn--transparent sr-row__btn sr-fav-btn{% if report.is_favorite %} is-on{% endif %}"
+                                            data-favorite-url="{{ report.favorite_url }}"
+                                            title="{% trans 'Favorite' %}"
+                                        >
+                                            <ion-icon name="{% if report.is_favorite %}star{% else %}star-outline{% endif %}"></ion-icon>
+                                        </button>
+                                        {% if report.can_subscribe %}
+                                        <button
+                                            type="button"
+                                            class="oh-btn oh-btn--sq-sm oh-btn--transparent sr-row__btn"
+                                            title="{% trans 'Schedule' %}"
+                                            onclick="event.stopPropagation();"
+                                            data-toggle="oh-modal-toggle"
+                                            data-target="#genericModal"
+                                            hx-get="{{ report.subscribe_url }}"
+                                            hx-target="#genericModalBody"
+                                        >
+                                            <ion-icon name="notifications-outline"></ion-icon>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="sr-no-results" id="srNoResults" hidden>{% trans "No reports match your search." %}</div>
+            </div>
+
+        </div>
+        {% else %}
+        <div class="oh-empty">
+            <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="">
+            <h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
+            <p class="oh-empty__subtitle">{% trans "No standard reports are available." %}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="tabAudit" class="sr-tab-panel" hidden></div>
+    <div id="tabSubs" class="sr-tab-panel" hidden></div>
+
+</div>
+</div>
+
+{# Save view modal #}
+<div class="oh-modal" id="srSaveViewModal" role="dialog" aria-modal="true" aria-labelledby="srSaveViewModalLabel" aria-hidden="true">
+    <div class="oh-modal__dialog" style="max-width: 420px;">
+        <div class="oh-modal__dialog-header">
+            <h2 class="oh-modal__dialog-title" id="srSaveViewModalLabel">{% trans "Save view" %}</h2>
+            <button type="button" class="oh-modal__close" id="srSaveViewClose" aria-label="{% trans 'Close' %}">
+                <ion-icon name="close-outline"></ion-icon>
+            </button>
+        </div>
+        <div class="oh-modal__dialog-body">
+            <form id="srSaveViewForm" onsubmit="return false;">
+                <div class="oh-input-group mb-0">
+                    <label class="oh-label" for="srSaveViewName">{% trans "View name" %}</label>
+                    <input
+                        type="text"
+                        class="oh-input w-100"
+                        id="srSaveViewName"
+                        maxlength="80"
+                        autocomplete="off"
+                        placeholder="{% trans 'e.g. Q3 board pack' %}"
+                    >
+                    <p class="text-xs text-red-600 mt-1 mb-0" id="srSaveViewError" hidden></p>
+                </div>
+            </form>
+        </div>
+        <div class="oh-modal__dialog-footer">
+            <button type="button" class="oh-btn oh-btn--light oh-btn--small" id="srSaveViewCancel">{% trans "Cancel" %}</button>
+            <button type="button" class="oh-btn oh-btn--secondary oh-btn--small" id="srSaveViewSubmit">
+                <ion-icon name="bookmark-outline"></ion-icon>
+                {% trans "Save" %}
+            </button>
+        </div>
+    </div>
+</div>
+
+{# Bulk schedule modal #}
+<div class="oh-modal" id="srSubscribeModal" role="dialog" aria-modal="true" aria-labelledby="srSubscribeModalLabel" aria-hidden="true">
+    <div class="oh-modal__dialog" style="max-width: 460px;">
+        <div class="oh-modal__dialog-header">
+            <h2 class="oh-modal__dialog-title" id="srSubscribeModalLabel">{% trans "Schedule reports" %}</h2>
+            <button type="button" class="oh-modal__close" id="srSubscribeClose" aria-label="{% trans 'Close' %}">
+                <ion-icon name="close-outline"></ion-icon>
+            </button>
+        </div>
+        <div class="oh-modal__dialog-body">
+            <p class="text-sm text-gray-600 mb-3" id="srSubscribeCount"></p>
+            <form id="srSubscribeForm" onsubmit="return false;">
+                <div class="oh-input-group">
+                    <label class="oh-label" for="srSubscribeRecipients">{% trans "Recipients" %}</label>
+                    <select class="oh-select oh-select-2 w-100" id="srSubscribeRecipients" multiple>
+                        {% for employee in schedule_recipient_employees %}
+                        <option value="{{ employee.id }}"{% if employee.id == request.user.employee_get.id %} selected{% endif %}>{{ employee }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1 mb-0">{% trans "The report is emailed to each selected employee." %}</p>
+                </div>
+                <div class="oh-input-group mb-0">
+                    <label class="oh-label" for="srSubscribeFrequency">{% trans "Frequency" %}</label>
+                    <select class="oh-select oh-select-2 w-100" id="srSubscribeFrequency">
+                        <option value="daily">{% trans "Daily" %}</option>
+                        <option value="weekly" selected>{% trans "Weekly" %}</option>
+                        <option value="monthly">{% trans "Monthly" %}</option>
+                    </select>
+                </div>
+                <div class="oh-input-group" id="srSubscribeWeekdayGroup">
+                    <label class="oh-label" for="srSubscribeWeekday">{% trans "Weekday" %}</label>
+                    <select class="oh-select oh-select-2 w-100" id="srSubscribeWeekday">
+                        {% for value, label in schedule_weekday_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="oh-input-group mb-0" id="srSubscribeDateGroup" hidden>
+                    <label class="oh-label" for="srSubscribeDate">{% trans "Date" %}</label>
+                    <select class="oh-select oh-select-2 w-100" id="srSubscribeDate">
+                        {% for value, label in schedule_day_of_month_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <p class="text-xs text-red-600 mt-2 mb-0" id="srSubscribeError" hidden></p>
+            </form>
+        </div>
+        <div class="oh-modal__dialog-footer">
+            <button type="button" class="oh-btn oh-btn--light oh-btn--small" id="srSubscribeCancel">{% trans "Cancel" %}</button>
+            <button type="button" class="oh-btn oh-btn--secondary oh-btn--small" id="srSubscribeSubmit">
+                <ion-icon name="notifications-outline"></ion-icon>
+                {% trans "Schedule" %}
+            </button>
+        </div>
+    </div>
+</div>
+
+{# Bulk add-to-view modal #}
+<div class="oh-modal" id="srAddToViewModal" role="dialog" aria-modal="true" aria-labelledby="srAddToViewModalLabel" aria-hidden="true">
+    <div class="oh-modal__dialog" style="max-width: 440px;">
+        <div class="oh-modal__dialog-header">
+            <h2 class="oh-modal__dialog-title" id="srAddToViewModalLabel">{% trans "Add to view" %}</h2>
+            <button type="button" class="oh-modal__close" id="srAddToViewClose" aria-label="{% trans 'Close' %}">
+                <ion-icon name="close-outline"></ion-icon>
+            </button>
+        </div>
+        <div class="oh-modal__dialog-body">
+            <p class="text-sm text-gray-600 mb-3" id="srAddToViewCount"></p>
+            <form id="srAddToViewForm" onsubmit="return false;">
+                <div class="oh-input-group" id="srAddToViewExistingGroup">
+                    <label class="oh-label" for="srAddToViewSelect">{% trans "Existing view" %}</label>
+                    <select class="oh-select oh-select-2 w-100" id="srAddToViewSelect"></select>
+                </div>
+                <div class="oh-input-group mb-0" id="srAddToViewNewGroup" hidden>
+                    <label class="oh-label" for="srAddToViewNewName">{% trans "New view name" %}</label>
+                    <input
+                        type="text"
+                        class="oh-input w-100"
+                        id="srAddToViewNewName"
+                        maxlength="80"
+                        autocomplete="off"
+                        placeholder="{% trans 'e.g. Q3 board pack' %}"
+                    >
+                </div>
+                <p class="text-xs text-red-600 mt-2 mb-0" id="srAddToViewError" hidden></p>
+            </form>
+        </div>
+        <div class="oh-modal__dialog-footer">
+            <button type="button" class="oh-btn oh-btn--light oh-btn--small" id="srAddToViewCancel">{% trans "Cancel" %}</button>
+            <button type="button" class="oh-btn oh-btn--secondary oh-btn--small" id="srAddToViewSubmit">
+                <ion-icon name="add-outline"></ion-icon>
+                {% trans "Add" %}
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+function initStandardCatalog() {
+    // Wait for DOMContentLoaded so htmx is loaded before the panels fetch.
+    var tabButtons = document.querySelectorAll("#srTabs .sr-tab");
+    var panels = {
+        browse: document.getElementById("tabBrowse"),
+        audit: document.getElementById("tabAudit"),
+        subs: document.getElementById("tabSubs"),
+    };
+    var toolbar = document.getElementById("srToolbar");
+    var loaded = { audit: false, subs: false };
+    var panelUrls = {
+        audit: "{% url 'report-audit-panel' %}",
+        subs: "{% url 'report-subscriptions-panel' %}",
+    };
+
+    function activate(tab, opts) {
+        opts = opts || {};
+        tabButtons.forEach(function (btn) {
+            btn.classList.toggle("sr-tab--active", btn.dataset.tab === tab);
+        });
+        Object.keys(panels).forEach(function (key) {
+            if (panels[key]) panels[key].hidden = key !== tab;
+        });
+        if (toolbar) toolbar.classList.toggle("sr-toolbar--minimal", tab !== "browse");
+        if (tab !== "browse" && !loaded[tab] && panels[tab] && window.htmx) {
+            loaded[tab] = true;
+            htmx.ajax("GET", panelUrls[tab], { target: "#" + panels[tab].id, swap: "innerHTML" });
+        }
+        // Remember the active tab in localStorage; saveFilters.js strips query params.
+        if (!opts.skipPersist) {
+            try { localStorage.setItem("srActiveTab", tab); } catch (e) {}
+        }
+    }
+
+    tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () { activate(btn.dataset.tab); });
+    });
+
+    var initialTab = "browse";
+    try {
+        initialTab = localStorage.getItem("srActiveTab") || "browse";
+    } catch (e) {}
+    if (initialTab === "audit" || initialTab === "subs") {
+        activate(initialTab, { skipPersist: true });
+    }
+
+    // "#" links below must preventDefault: the global popstate handler reloads the page.
+    document.querySelectorAll(".sr-rail-link").forEach(function (link) {
+        link.addEventListener("click", function (e) {
+            e.preventDefault();
+            var target = document.getElementById(link.dataset.scrollTo);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    });
+
+    var searchInput = document.getElementById("srSearchInput");
+    var noResults = document.getElementById("srNoResults");
+    var activeSavedViewEl = null;
+
+    function visibleRowFilter(row) {
+        var q = (searchInput.value || "").trim().toLowerCase();
+        var searchOk = !q || row.dataset.search.indexOf(q) !== -1;
+        var viewOk = !activeSavedViewEl || (activeSavedViewSlugs.indexOf(row.dataset.slug) !== -1);
+        return searchOk && viewOk;
+    }
+
+    var activeSavedViewSlugs = [];
+
+    function applyFilters() {
+        var anyVisible = false;
+        document.querySelectorAll(".sr-section").forEach(function (section) {
+            var visibleInSection = 0;
+            section.querySelectorAll(".sr-row").forEach(function (row) {
+                var match = visibleRowFilter(row);
+                row.classList.toggle("sr-row--hidden", !match);
+                if (match) visibleInSection++;
+            });
+            section.classList.toggle("sr-section--hidden", visibleInSection === 0);
+            var sectionCountBadge = section.querySelector(".sr-section__count");
+            if (sectionCountBadge) {
+                sectionCountBadge.textContent = visibleInSection === 1
+                    ? "1 " + "{% trans 'report'|escapejs %}"
+                    : visibleInSection + " " + "{% trans 'reports'|escapejs %}";
+            }
+            var railLink = document.querySelector('.sr-rail-link[data-rail="' + section.dataset.domain + '"]');
+            if (railLink) {
+                railLink.classList.toggle("sr-rail-link--hidden", visibleInSection === 0);
+                var railCountBadge = railLink.querySelector(".sr-count-badge");
+                if (railCountBadge) railCountBadge.textContent = visibleInSection;
+            }
+            if (visibleInSection > 0) anyVisible = true;
+        });
+        var q = (searchInput.value || "").trim();
+        if (noResults) noResults.hidden = anyVisible || (!q && !activeSavedViewEl);
+    }
+    if (searchInput) searchInput.addEventListener("input", applyFilters);
+
+    document.querySelectorAll(".sr-sort-option").forEach(function (opt) {
+        opt.addEventListener("click", function () {
+            var mode = opt.dataset.sort;
+            document.querySelectorAll(".sr-rows").forEach(function (container) {
+                var rows = Array.from(container.children);
+                rows.sort(function (a, b) {
+                    if (mode === "name") {
+                        return a.dataset.name.localeCompare(b.dataset.name);
+                    }
+                    if (mode === "name-desc") {
+                        return b.dataset.name.localeCompare(a.dataset.name);
+                    }
+                    if (mode === "recent") {
+                        return (b.dataset.lastRun || "").localeCompare(a.dataset.lastRun || "");
+                    }
+                    return (parseInt(a.dataset.order, 10) || 0) - (parseInt(b.dataset.order, 10) || 0);
+                });
+                rows.forEach(function (row) { container.appendChild(row); });
+            });
+        });
+    });
+
+    var csrfToken = "{{ csrf_token }}";
+    var favoritesViewEl = document.getElementById("srFavoritesView");
+
+    function updateFavoritesView(slug, favorited) {
+        if (!favoritesViewEl) return;
+        var slugs;
+        try { slugs = JSON.parse(favoritesViewEl.dataset.viewSlugs || "[]"); } catch (err) { slugs = []; }
+        var idx = slugs.indexOf(slug);
+        if (favorited && idx === -1) slugs.push(slug);
+        if (!favorited && idx !== -1) slugs.splice(idx, 1);
+        favoritesViewEl.dataset.viewSlugs = JSON.stringify(slugs);
+        var badge = favoritesViewEl.querySelector(".sr-count-badge");
+        if (badge) badge.textContent = slugs.length;
+        if (activeSavedViewEl === favoritesViewEl) {
+            activeSavedViewSlugs = slugs;
+            applyFilters();
+        }
+    }
+
+    document.querySelectorAll(".sr-fav-btn").forEach(function (btn) {
+        btn.addEventListener("click", async function (e) {
+            e.stopPropagation();
+            try {
+                var res = await fetch(btn.dataset.favoriteUrl, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                });
+                var data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Failed");
+                btn.classList.toggle("is-on", !!data.favorited);
+                var icon = btn.querySelector("ion-icon");
+                if (icon) icon.setAttribute("name", data.favorited ? "star" : "star-outline");
+                var row = btn.closest(".sr-row");
+                if (row) updateFavoritesView(row.dataset.slug, !!data.favorited);
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    });
+
+    // ---- Grid/List view toggle ----
+    var viewToggle = document.getElementById("srViewToggle");
+    var sectionsEl = document.getElementById("srSections");
+    var workspaceEl = document.getElementById("srWorkspace");
+
+    function applyView(mode) {
+        if (sectionsEl) sectionsEl.classList.toggle("sr-view--grid", mode === "grid");
+        if (workspaceEl) workspaceEl.classList.toggle("sr-view--grid", mode === "grid");
+        if (viewToggle) {
+            viewToggle.querySelectorAll(".nav-view-btn").forEach(function (btn) {
+                btn.classList.toggle("oh-view-btn--active", btn.dataset.view === mode);
+            });
+        }
+        updateBulkBar();
+    }
+
+    var savedViewMode = "list";
+    try {
+        savedViewMode = localStorage.getItem("srReportsView") || "list";
+    } catch (e) {}
+    applyView(savedViewMode);
+
+    if (viewToggle) {
+        viewToggle.querySelectorAll(".nav-view-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                var mode = btn.dataset.view;
+                applyView(mode);
+                try { localStorage.setItem("srReportsView", mode); } catch (err) {}
+            });
+        });
+    }
+
+    // ---- Saved views (sidebar) ----
+    function bindSavedViewToggle(el) {
+        el.addEventListener("click", function (e) {
+            if (e.target.classList.contains("sr-saved-view__del")) return;
+            var isActive = el.classList.contains("sr-saved-view--active");
+            document.querySelectorAll(".sr-saved-view").forEach(function (v) { v.classList.remove("sr-saved-view--active"); });
+            if (isActive) {
+                activeSavedViewEl = null;
+                activeSavedViewSlugs = [];
+            } else {
+                el.classList.add("sr-saved-view--active");
+                activeSavedViewEl = el;
+                try { activeSavedViewSlugs = JSON.parse(el.dataset.viewSlugs || "[]"); } catch (err) { activeSavedViewSlugs = []; }
+            }
+            applyFilters();
+        });
+    }
+    document.querySelectorAll(".sr-saved-view").forEach(bindSavedViewToggle);
+
+    document.getElementById("srSavedViewsList").addEventListener("click", function (e) {
+        if (!e.target.classList.contains("sr-saved-view__del")) return;
+        e.stopPropagation();
+        var viewId = e.target.dataset.viewId;
+        var rowEl = e.target.closest(".sr-saved-view");
+        // Call Swal directly: the global confirm override ignores elements without an htmx trigger.
+        Swal.fire({
+            text: "{% trans 'Delete this saved view?'|escapejs %}",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonColor: "#008000",
+            cancelButtonColor: "#6c757d",
+            confirmButtonText: "{% trans 'Confirm'|escapejs %}",
+            cancelButtonText: "{% trans 'Cancel'|escapejs %}",
+        }).then(function (result) {
+            if (!result.isConfirmed) return;
+            fetch("/report/standard/saved-views/" + viewId + "/delete/", {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+            }).then(function () {
+                rowEl.remove();
+            });
+        });
+    });
+
+    // ---- Save view modal ----
+    var saveViewModal = document.getElementById("srSaveViewModal");
+    var saveViewInput = document.getElementById("srSaveViewName");
+    var saveViewError = document.getElementById("srSaveViewError");
+    var saveViewSubmitBtn = document.getElementById("srSaveViewSubmit");
+
+    function setSaveViewError(msg) {
+        if (msg) {
+            saveViewError.textContent = msg;
+            saveViewError.hidden = false;
+            saveViewInput.classList.add("oh-input--error");
+        } else {
+            saveViewError.hidden = true;
+            saveViewInput.classList.remove("oh-input--error");
+        }
+    }
+
+    function openSaveViewModal() {
+        saveViewInput.value = "";
+        setSaveViewError("");
+        saveViewModal.classList.add("oh-modal--show");
+        saveViewModal.setAttribute("aria-hidden", "false");
+        setTimeout(function () { saveViewInput.focus(); }, 50);
+    }
+
+    function closeSaveViewModal() {
+        saveViewModal.classList.remove("oh-modal--show");
+        saveViewModal.setAttribute("aria-hidden", "true");
+    }
+
+    function submitSaveView() {
+        var name = saveViewInput.value.trim();
+        if (!name) {
+            setSaveViewError("{% trans 'Please enter a name for this view.'|escapejs %}");
+            saveViewInput.focus();
+            return;
+        }
+        setSaveViewError("");
+        saveViewSubmitBtn.disabled = true;
+        var slugs = Array.from(document.querySelectorAll(".sr-bulk-check:checked")).map(function (c) { return c.dataset.slug; });
+        fetch("/report/standard/saved-views/", {
+            method: "POST",
+            headers: { "X-CSRFToken": csrfToken, "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+            body: JSON.stringify({ name: name, report_slugs: slugs }),
+        }).then(function (res) { return res.json(); }).then(function (data) {
+            saveViewSubmitBtn.disabled = false;
+            if (data.error) { setSaveViewError(data.error); return; }
+            var list = document.getElementById("srSavedViewsList");
+            var div = document.createElement("div");
+            div.className = "sr-saved-view";
+            div.dataset.viewId = data.view.id;
+            div.dataset.viewSlugs = JSON.stringify(data.view.report_slugs);
+            div.innerHTML = '<span class="sr-saved-view__name"></span><span class="sr-saved-view__del" data-view-id="' + data.view.id + '" title="{% trans "Delete view"|escapejs %}">×</span>';
+            div.querySelector(".sr-saved-view__name").textContent = data.view.name;
+            list.appendChild(div);
+            bindSavedViewToggle(div);
+            closeSaveViewModal();
+        }).catch(function () {
+            saveViewSubmitBtn.disabled = false;
+            setSaveViewError("{% trans 'Something went wrong — please try again.'|escapejs %}");
+        });
+    }
+
+    document.getElementById("srCreateViewBtn").addEventListener("click", openSaveViewModal);
+    document.getElementById("srSaveViewCancel").addEventListener("click", closeSaveViewModal);
+    document.getElementById("srSaveViewClose").addEventListener("click", closeSaveViewModal);
+    saveViewSubmitBtn.addEventListener("click", submitSaveView);
+    saveViewInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); submitSaveView(); }
+    });
+    // Clear the inline error as soon as the name changes.
+    saveViewInput.addEventListener("input", function () { setSaveViewError(""); });
+    saveViewModal.addEventListener("click", function (e) {
+        if (e.target === saveViewModal) closeSaveViewModal();
+    });
+
+    // ---- Bulk select (grid mode) ----
+    var bulkBar = document.getElementById("srBulkBar");
+    var bulkCount = document.getElementById("srBulkCount");
+
+    function selectedSlugs() {
+        return Array.from(document.querySelectorAll(".sr-bulk-check:checked")).map(function (c) { return c.dataset.slug; });
+    }
+
+    function updateBulkBar() {
+        var slugs = selectedSlugs();
+        var inGrid = sectionsEl && sectionsEl.classList.contains("sr-view--grid");
+        if (bulkBar) bulkBar.hidden = slugs.length === 0;
+        if (bulkCount) {
+            bulkCount.textContent = slugs.length === 1
+                ? "1 " + "{% trans 'report selected'|escapejs %}"
+                : slugs.length + " " + "{% trans 'reports selected'|escapejs %}";
+        }
+        if (inGrid) {
+            document.querySelectorAll(".sr-row").forEach(function (row) {
+                row.classList.toggle("is-selected", slugs.indexOf(row.dataset.slug) !== -1);
+            });
+        }
+    }
+
+    document.querySelectorAll(".sr-bulk-check").forEach(function (cb) {
+        cb.addEventListener("click", function (e) { e.stopPropagation(); });
+        cb.addEventListener("change", function () {
+            // The checkbox is hover-only in grid mode, so keep it visible while checked.
+            var card = cb.closest(".sr-row");
+            if (card) card.classList.toggle("is-checked", cb.checked);
+            updateBulkBar();
+        });
+    });
+
+    // ---- Toast for bulk-action feedback ----
+    function srToast(message, kind) {
+        var host = document.getElementById("srToastHost");
+        if (!host) {
+            host = document.createElement("div");
+            host.id = "srToastHost";
+            host.style.cssText = "position:fixed;bottom:24px;right:24px;z-index:1100;display:flex;flex-direction:column;gap:8px;";
+            document.body.appendChild(host);
+        }
+        var el = document.createElement("div");
+        var accent = kind === "error" ? "#dc2626" : "var(--primary-600, #E54F38)";
+        el.style.cssText =
+            "background:#fff;border:1px solid #ebebeb;border-left:3.4px solid " + accent +
+            ";border-radius:6px;box-shadow:0px 2px 14px rgba(0,0,0,.12);padding:10px 14px;" +
+            "font-size:13px;color:#333;max-width:320px;opacity:0;transform:translateY(6px);" +
+            "transition:opacity .18s ease,transform .18s ease;";
+        el.textContent = message;
+        host.appendChild(el);
+        requestAnimationFrame(function () { el.style.opacity = "1"; el.style.transform = "translateY(0)"; });
+        setTimeout(function () {
+            el.style.opacity = "0";
+            el.style.transform = "translateY(6px)";
+            setTimeout(function () { el.remove(); }, 200);
+        }, 4000);
+    }
+
+    function srOpenModal(modal) {
+        modal.classList.add("oh-modal--show");
+        modal.setAttribute("aria-hidden", "false");
+    }
+    function srCloseModal(modal) {
+        modal.classList.remove("oh-modal--show");
+        modal.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("srBulkExport").addEventListener("click", function () {
+        var slugs = selectedSlugs();
+        if (!slugs.length) return;
+        slugs.forEach(function (slug) {
+            fetch("/report/standard/" + slug + "/export/?format=xlsx&async=1", {
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+            });
+        });
+        srToast(slugs.length + " {% trans 'report(s) queued — check your email shortly.'|escapejs %}");
+    });
+
+    // ---- Schedule modal ----
+    var subModal = document.getElementById("srSubscribeModal");
+    var subRecipients = document.getElementById("srSubscribeRecipients");
+    var subFrequency = document.getElementById("srSubscribeFrequency");
+    var subWeekday = document.getElementById("srSubscribeWeekday");
+    var subDate = document.getElementById("srSubscribeDate");
+    var subWeekdayGroup = document.getElementById("srSubscribeWeekdayGroup");
+    var subDateGroup = document.getElementById("srSubscribeDateGroup");
+    var subError = document.getElementById("srSubscribeError");
+    var subSubmit = document.getElementById("srSubscribeSubmit");
+
+    function toggleSubScheduleDayFields() {
+        subWeekdayGroup.hidden = subFrequency.value !== "weekly";
+        subDateGroup.hidden = subFrequency.value !== "monthly";
+    }
+    subFrequency.addEventListener("change", toggleSubScheduleDayFields);
+    toggleSubScheduleDayFields();
+
+    function setSubError(msg) {
+        if (msg) { subError.textContent = msg; subError.hidden = false; }
+        else { subError.hidden = true; }
+    }
+
+    document.getElementById("srBulkSubscribe").addEventListener("click", function () {
+        var slugs = selectedSlugs();
+        if (!slugs.length) return;
+        setSubError("");
+        document.getElementById("srSubscribeCount").textContent =
+            slugs.length + " {% trans 'report(s) selected.'|escapejs %}";
+        srOpenModal(subModal);
+    });
+
+    document.getElementById("srSubscribeClose").addEventListener("click", function () { srCloseModal(subModal); });
+    document.getElementById("srSubscribeCancel").addEventListener("click", function () { srCloseModal(subModal); });
+
+    function selectedRecipientIds() {
+        return Array.from(subRecipients.selectedOptions).map(function (o) { return o.value; });
+    }
+
+    subSubmit.addEventListener("click", function () {
+        var slugs = selectedSlugs();
+        if (!slugs.length) { srCloseModal(subModal); return; }
+        var recipients = selectedRecipientIds();
+        if (!recipients.length) {
+            setSubError("{% trans 'Select at least one recipient.'|escapejs %}");
+            return;
+        }
+        setSubError("");
+        subSubmit.disabled = true;
+        fetch("{% url 'standard-report-bulk-subscribe' %}", {
+            method: "POST",
+            headers: { "X-CSRFToken": csrfToken, "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+            body: JSON.stringify({
+                report_slugs: slugs,
+                frequency: subFrequency.value,
+                format: "xlsx",
+                recipients: recipients,
+                weekday: subFrequency.value === "weekly" ? parseInt(subWeekday.value, 10) : null,
+                day_of_month: subFrequency.value === "monthly" ? parseInt(subDate.value, 10) : null,
+            }),
+        }).then(function (res) { return res.json(); }).then(function (data) {
+            subSubmit.disabled = false;
+            if (data.error) { setSubError(data.error); return; }
+            srCloseModal(subModal);
+            var msg = data.created + " {% trans 'schedule(s) created.'|escapejs %}";
+            if (data.skipped && data.skipped.length) msg += " " + data.skipped.length + " {% trans 'skipped (no access).'|escapejs %}";
+            srToast(msg);
+        }).catch(function () {
+            subSubmit.disabled = false;
+            setSubError("{% trans 'Could not create schedules. Please try again.'|escapejs %}");
+        });
+    });
+
+    // ---- Add to view modal ----
+    var atvModal = document.getElementById("srAddToViewModal");
+    var atvSelect = document.getElementById("srAddToViewSelect");
+    var atvNewGroup = document.getElementById("srAddToViewNewGroup");
+    var atvNewName = document.getElementById("srAddToViewNewName");
+    var atvError = document.getElementById("srAddToViewError");
+    var atvSubmit = document.getElementById("srAddToViewSubmit");
+    var ATV_NEW = "__new__";
+
+    function setAtvError(msg) {
+        if (msg) { atvError.textContent = msg; atvError.hidden = false; }
+        else { atvError.hidden = true; }
+    }
+
+    function refreshAtvOptions() {
+        atvSelect.innerHTML = "";
+        Array.from(document.querySelectorAll("#srSavedViewsList .sr-saved-view")).forEach(function (el) {
+            var opt = document.createElement("option");
+            opt.value = el.dataset.viewId;
+            opt.textContent = el.querySelector(".sr-saved-view__name").textContent;
+            atvSelect.appendChild(opt);
+        });
+        var newOpt = document.createElement("option");
+        newOpt.value = ATV_NEW;
+        newOpt.textContent = "{% trans '+ Create a new view…'|escapejs %}";
+        atvSelect.appendChild(newOpt);
+        if (atvSelect.options.length === 1) atvSelect.value = ATV_NEW;
+        toggleAtvNewName();
+    }
+
+    function toggleAtvNewName() {
+        var isNew = atvSelect.value === ATV_NEW;
+        atvNewGroup.hidden = !isNew;
+        document.getElementById("srAddToViewExistingGroup").hidden =
+            atvSelect.options.length === 1 && isNew;
+    }
+
+    atvSelect.addEventListener("change", toggleAtvNewName);
+
+    document.getElementById("srBulkAddToView").addEventListener("click", function () {
+        var slugs = selectedSlugs();
+        if (!slugs.length) return;
+        setAtvError("");
+        atvNewName.value = "";
+        refreshAtvOptions();
+        document.getElementById("srAddToViewCount").textContent =
+            slugs.length + " {% trans 'report(s) selected.'|escapejs %}";
+        srOpenModal(atvModal);
+    });
+
+    document.getElementById("srAddToViewClose").addEventListener("click", function () { srCloseModal(atvModal); });
+    document.getElementById("srAddToViewCancel").addEventListener("click", function () { srCloseModal(atvModal); });
+
+    atvSubmit.addEventListener("click", function () {
+        var slugs = selectedSlugs();
+        if (!slugs.length) { srCloseModal(atvModal); return; }
+        var isNew = atvSelect.value === ATV_NEW;
+
+        if (isNew) {
+            var name = atvNewName.value.trim();
+            if (!name) {
+                setAtvError("{% trans 'Please enter a name for the new view.'|escapejs %}");
+                atvNewName.focus();
+                return;
+            }
+            setAtvError("");
+            atvSubmit.disabled = true;
+            fetch("/report/standard/saved-views/", {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken, "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+                body: JSON.stringify({ name: name, report_slugs: slugs }),
+            }).then(function (res) { return res.json(); }).then(function (data) {
+                atvSubmit.disabled = false;
+                if (data.error) { setAtvError(data.error); return; }
+                var list = document.getElementById("srSavedViewsList");
+                var div = document.createElement("div");
+                div.className = "sr-saved-view";
+                div.dataset.viewId = data.view.id;
+                div.dataset.viewSlugs = JSON.stringify(data.view.report_slugs);
+                div.innerHTML = '<span class="sr-saved-view__name"></span><span class="sr-saved-view__del" data-view-id="' + data.view.id + '" title="{% trans "Delete view"|escapejs %}">×</span>';
+                div.querySelector(".sr-saved-view__name").textContent = data.view.name;
+                list.appendChild(div);
+                bindSavedViewToggle(div);
+                srCloseModal(atvModal);
+                srToast("{% trans 'View created and reports added.'|escapejs %}");
+            }).catch(function () {
+                atvSubmit.disabled = false;
+                setAtvError("{% trans 'Could not create the view. Please try again.'|escapejs %}");
+            });
+            return;
+        }
+
+        var existing = document.querySelector('#srSavedViewsList .sr-saved-view[data-view-id="' + atvSelect.value + '"]');
+        if (!existing) { setAtvError("{% trans 'That view no longer exists.'|escapejs %}"); return; }
+        atvSubmit.disabled = true;
+        fetch("/report/standard/saved-views/" + existing.dataset.viewId + "/reports/", {
+            method: "POST",
+            headers: { "X-CSRFToken": csrfToken, "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+            body: JSON.stringify({ report_slugs: slugs }),
+        }).then(function () {
+            atvSubmit.disabled = false;
+            existing.dataset.viewSlugs = JSON.stringify(Array.from(new Set((JSON.parse(existing.dataset.viewSlugs || "[]")).concat(slugs))));
+            srCloseModal(atvModal);
+            srToast("{% trans 'Added to view.'|escapejs %}");
+        }).catch(function () {
+            atvSubmit.disabled = false;
+            setAtvError("{% trans 'Could not add to that view. Please try again.'|escapejs %}");
+        });
+    });
+
+}
+
+// Bind now when swapped in by the sidebar (DOMContentLoaded already fired), else wait for it.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initStandardCatalog);
+} else {
+    initStandardCatalog();
+}
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% load i18n static registration_tags %}{% registration_applies as reg_on %}
+<div id="initializeJobPositions" class="rg-wz__body">
+    {% if job_positions %}
+    <ul class="rg-chips" aria-label="{% trans 'Job positions added' %}">
+        {% for instance in job_positions %}
+        <li class="rg-chip">
+            <button type="button" class="rg-chip__name" title="{% trans 'Edit' %}"
+                hx-get="{% url 'initialize-job-position-edit' instance.id %}" hx-target="#initializeJobPositions"
+                hx-swap="outerHTML">{{ instance.job_position }} <span class="rg-chip__sub">{{ instance.department_id }}</span></button>
+            <button type="button" class="rg-chip__x" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %} {{ instance.job_position }}"
+                hx-confirm="{% trans 'Are you sure you want to delete this job position?' %}"
+                hx-get="{% url 'initialize-job-position-delete' instance.id %}" hx-target="#initializeJobPositions"
+                hx-swap="outerHTML">&times;</button>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    <form class="rg-wz__form" hx-post="{% if job_position %}{% url 'initialize-job-position-edit' job_position.id %}{% else %}{% url 'initialize-database-job-position' %}{% endif %}"
+        hx-target="#initializeJobPositions" hx-swap="outerHTML" novalidate>
+        {% csrf_token %}
+        {% if company %}<input type="hidden" name="company_id" value="{{ company.pk }}">{% endif %}
+        {% if form.non_field_errors %}<p class="rg-error">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+        <div class="rg-field">
+            <label for="{{ form.job_position.id_for_label }}" class="rg-label">{% trans "Job position" %} <span class="rg-req" aria-hidden="true">*</span></label>
+            <input type="text" name="job_position" id="{{ form.job_position.id_for_label }}" class="rg-input" maxlength="50"
+                required autofocus autocomplete="off" placeholder="{% trans 'For example, Software Engineer' %}"
+                value="{{ form.job_position.value|default:'' }}"{% if form.job_position.errors %} aria-invalid="true"{% endif %}>
+            {% for error in form.job_position.errors %}<p class="rg-error">{{ error }}</p>{% endfor %}
+        </div>
+        <fieldset class="rg-field rg-pick">
+            <legend class="rg-label">{% if job_position %}{% trans "Department" %}{% else %}{% trans "Departments" %}{% endif %} <span class="rg-req" aria-hidden="true">*</span>
+                {% if not job_position %}<span class="rg-opt">{% trans "Choose one or more" %}</span>{% endif %}</legend>
+            {% with picked=form.department_id.value|picked_ids %}
+            <div class="rg-pick__list">
+                {% for d in all_departments %}
+                <label class="rg-pick__item">
+                    <input type="{% if job_position %}radio{% else %}checkbox{% endif %}" name="department_id" value="{{ d.pk }}"
+                        {% if d.pk|stringformat:"s" in picked or all_departments|length == 1 %}checked{% endif %}>
+                    <span>{{ d }}</span>
+                </label>
+                {% empty %}
+                <p class="rg-hint">{% trans "No departments yet. Go back and add one first." %}</p>
+                {% endfor %}
+            </div>
+            {% endwith %}
+            {% for error in form.department_id.errors %}<p class="rg-error">{{ error }}</p>{% endfor %}
+        </fieldset>
+        <div class="rg-wz__row">
+            <button type="submit" class="rg-btn rg-btn--primary">{% if job_position %}{% trans "Save Changes" %}{% else %}{% trans "Add Job Position" %}{% endif %}</button>
+        </div>
+    </form>
+    <div class="rg-actions rg-actions--wizard">
+        <div class="rg-actions__lead">
+            <button type="button" hx-get="{% url 'initialize-database-department' %}" hx-target="#ohAuthCard" hx-swap="innerHTML"
+                class="rg-btn rg-btn--ghost"><ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon> {% trans "Back" %}</button>
+            <p class="rg-fine">{% if job_positions %}{% if reg_on %}{% trans "Last step: register this installation." %}{% else %}{% trans "That is all that is needed." %}{% endif %}{% else %}{% trans "Add one to continue, or skip for now." %}{% endif %}</p>
+        </div>
+        <button type="button" hx-get="{% url 'registration-wizard' %}" hx-target="#ohAuthCard" hx-swap="innerHTML"
+            class="rg-btn {% if job_positions %}rg-btn--primary{% else %}rg-btn--ghost{% endif %}">
+            {% if job_positions %}{% if reg_on %}{% trans "Continue" %}{% else %}{% trans "Finish Setup" %}{% endif %}{% else %}{% trans "Skip For Now" %}{% endif %}
+        </button>
+    </div>
+</div>

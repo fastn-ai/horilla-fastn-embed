@@ -1,0 +1,183 @@
+# Horilla HR runtime dependencies.
+#
+# Supported Python: 3.12, 3.13, 3.14.  Requires pip 21.3 or newer.
+#
+# The ceiling is not a preference: spacy declares Requires-Python <3.15 and
+# recruitment/views/views.py imports it at module scope, so 3.15 cannot start
+# the app no matter what pip does here.
+#
+# PINNING RULE -- read before changing a version.
+#
+# Pure-Python packages are pinned exactly. Their wheels are py3-none-any, so
+# one file installs on every OS and every interpreter; an exact pin costs
+# nothing and keeps the security work below reproducible.
+#
+# Packages with COMPILED extensions are given a floor and a major cap instead
+# (>=x,<y). A wheel exists only for the interpreters that existed when it was
+# built, so an exact pin silently becomes "build this from source" the moment
+# a user runs a newer Python -- which needs a C toolchain they usually do not
+# have. That is issue #947: PyMuPDF pinned exactly, Python 3.14 on Windows, no
+# matching wheel, source build, 104 lines of compiler output. A range lets pip
+# pick a build that has a wheel for the interpreter in front of it, while the
+# floor still holds every advisory fix.
+#
+# So: exact pin = pure Python.  Range = ships compiled artifacts.
+# Do not "tidy" the ranges into exact pins.
+
+# Core Django
+Django~=5.2.17  # ~= keeps 5.2.x security patches (CVE-2025-64459 fixed in 5.2.8)
+django-environ==0.14.0
+psycopg2-binary>=2.9.13,<3
+
+# Django extensions
+django-apscheduler==0.7.0
+django-auditlog==3.4.1
+django-cors-headers==4.9.0
+django-filter==26.1
+django-import-export==4.4.1
+django-mathfilters==1.0.0
+django-model-utils==5.0.0
+django-redis==5.4.0
+django-simple-history==3.13.0
+django-storages==1.14.6
+django-widget-tweaks==1.5.1
+
+# REST API
+# 3.17.2 clears CVE-2026-73228 (request.data bypasses Django's
+# DATA_UPLOAD_MAX_MEMORY_SIZE for JSON and urlencoded bodies, so an
+# oversized payload is parsed instead of rejected) and CVE-2026-73229
+# (AdminRenderer invokes a view's GET handler while rendering a 400 on an
+# invalid write, disclosing data the caller's permissions deny on GET --
+# not reachable here, since no view sets AdminRenderer, but pinned past it
+# anyway rather than relying on that staying true).
+djangorestframework==3.18.3
+# 5.5.1, not 5.5.0: 5.5.0 caps pyjwt<2.10.0, which pins the JWT library to
+# a version with the advisories below. 5.5.1 drops the cap (pyjwt>=1.7.1).
+djangorestframework-simplejwt==5.5.1
+# Transitive via simplejwt, pinned explicitly because the 2.9.0 that resolves
+# by default carries a verifier-side algorithm allow-list bypass
+# (PYSEC-2026-176) and skips RFC 7515 crit-header validation
+# (PYSEC-2026-120). Both sit directly on the JWT verification path this
+# project authenticates API clients with. 2.15.1 clears these and the later PYSEC-2026-4140..4152 batch.
+PyJWT==2.15.1
+drf-yasg==1.21.15
+
+# Data processing
+numpy>=1.26,<3
+opencv-python-headless>=4.10,<5
+openpyxl==3.1.5
+pandas>=2.1,<4
+XlsxWriter==3.2.9
+
+# PDF handling
+# PYSEC-2026-2860 (from_string allows script execution and local-file
+# exfiltration) has no upstream fix. Mitigated in base.methods.generate_pdf,
+# which XSS-checks the rendered body before wkhtmltopdf sees it.
+pdfkit==1.0.0
+PyMuPDF>=1.28.2,<2
+# svglib arrives through xhtml2pdf and is pinned because 1.5.1 has an unbounded
+# <use> expansion in svg2rlg() (CVE-2026-132275); 2.3.1 fixes it and needs
+# reportlab 4.4.3 or newer, which xhtml2pdf 0.2.17 allows (reportlab<5).
+reportlab==4.4.10
+svglib==2.3.1
+xhtml2pdf==0.2.17
+
+# Web scraping & HTML
+beautifulsoup4==4.15.0
+requests==2.34.2
+requests-oauthlib==2.0.0
+# Transitive via requests; 2.8.0 fixes the HTTPS-proxy TLS override and the
+# chunk-parser memory advisories that the release image scan fails on.
+urllib3>=2.8.0,<3
+
+# Google integration
+google-api-python-client==2.200.0
+google-auth-oauthlib==1.4.1
+google-cloud-storage==3.0.0
+
+# Geolocation
+geopy==2.5.0
+
+# Biometric device integration
+# Sdist-only (no wheel published), but pure Python, so the "build" needs
+# only setuptools -- no compiler. Exact pin is safe.
+pyzk==0.9
+
+# Image handling
+pillow>=13.0.0,<14
+
+# Security & encryption
+# 50.0.0 clears all five known advisories against 44.0.2; 46.x and 49.x each
+# leave some open (PYSEC-2026-3552 needs 50.0.0).
+cryptography>=50.0.0,<51
+# Brute-force protection on login (lockout by username+IP).
+django-axes[ipware]==8.3.1
+# Error tracking. Inert unless SENTRY_DSN is set.
+sentry-sdk[django]==2.69.1
+
+# Notifications
+swapper==1.5.0
+
+# Static files
+whitenoise==6.9.0
+
+# Background tasks
+APScheduler==3.11.3
+
+# Date & time
+python-dateutil==2.9.0.post0
+pytz==2026.3.post1
+
+# Internationalization & NLP
+arabic-reshaper==3.0.1
+click==8.5.0
+phonenumbers==9.0.39
+pycountry==24.6.1
+python-bidi>=0.6.11,<0.7
+rapidfuzz>=3.14.6,<4
+# Capped below 3.9 deliberately: the model wheel below is built for spacy
+# 3.8.x and spacy refuses a model from another minor. Raising this cap
+# means raising the model URL to match, in the same commit.
+spacy>=3.8.16,<3.9
+# preshed 3.0.14 (released 2026-10-24) breaks spacy 3.8.16: loading any model raises
+# "OverflowError: Python int too large to convert to C ssize_t" from the tokenizer, so
+# recruitment.views fails at import and the app does not start
+# (https://github.com/explosion/spaCy/issues/14058). Lift the pin once spacy or preshed
+# ships a fix.
+preshed==3.0.13
+# Not on PyPI -- spacy models are published only as GitHub release assets.
+# Named (PEP 508) form rather than a bare URL so pip knows which package
+# this provides before fetching it. The wheel is py3-none-any, so it is
+# the one direct URL here that is not an OS/interpreter portability risk.
+# Behind a proxy or TLS-inspecting network this line is what fails first
+# (issues #483, #609); install it separately from an internal mirror if so.
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+# Misc
+# 6.4.0 fixes two clean() XSS bypasses (GHSA-gj48-438w-jh9v via formaction,
+# GHSA-8rfp-98v4-mmr6 via href).
+bleach==6.4.0
+# bleach's CSS sanitizer (used by base.templatetags.basefilters.sanitize_html to
+# keep inline colour in rich text) imports tinycss2, which bleach does not
+# require -- it is the bleach[css] extra. It currently arrives only as a
+# transitive dependency of svglib (pinned above), so without this line the
+# filter breaks at import on a clean install if svglib ever stops requiring it.
+tinycss2==1.5.1
+gunicorn==23.0.0
+packaging==26.3
+
+# Transitive, pinned because the release image scan fails on a fixable HIGH
+# and the versions that resolve by default are vulnerable.
+#
+# msgpack arrives via CacheControl. 1.1.2 has an out-of-bounds read that
+# crashes on Unpacker reuse (GHSA-6v7p-g79w-8964); 1.2.1 fixes it.
+msgpack>=1.2.2,<2
+# setuptools comes from the base image and is required at runtime by spacy
+# and thinc. 70.3.0 carries a path traversal (CVE-2025-47273), and
+# pip install --upgrade pip does not upgrade setuptools, so the image kept
+# the old one. Neither spacy nor thinc caps the version.
+setuptools==84.1.0
+
+# Testing
+coverage>=7.0
+tblib==3.2.2

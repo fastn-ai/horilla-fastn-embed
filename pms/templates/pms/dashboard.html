@@ -1,0 +1,1753 @@
+﻿{% extends "index.html" %}
+{% load static i18n %}
+
+{% block content %}
+    <script src="{% static "cdn/apexcharts/apexcharts.min.js" %}"></script>
+    <style>
+        :root {
+            --pm-indigo: var(--primary-600, #E54F38);
+            --pm-green: #22c55e;
+            --pm-amber: #f59e0b;
+            --pm-red: #ef4444;
+            --pm-blue: #3b82f6;
+            --pm-purple: #a855f7;
+            --pm-cyan: #06b6d4;
+        }
+        .pm-dashboard {
+            min-height: calc(100vh - 80px);
+            margin: -24px;
+            padding: 24px;
+            background: #ffffff;
+            font-family: inherit;
+        }
+        .dark .pm-dashboard {
+            background: #000000;
+        }
+        .pm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .pm-header h1 {
+            font-weight: 700;
+            font-size: 22px;
+        }
+        .pm-header__date {
+            margin-top: 2px;
+            font-size: 13px;
+            opacity: 0.6;
+        }
+        .pm-btn-back {
+            padding: 6px 14px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 8px;
+            background: none;
+            color: inherit;
+            font-size: 13px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .pm-btn-back:hover {
+            border-color: var(--pm-indigo);
+            color: var(--pm-indigo);
+            text-decoration: none;
+        }
+
+        .pm-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            margin-bottom: 20px;
+            gap: 14px;
+        }
+        .pm-kpi-card {
+            display: block;
+            padding: 18px;
+            border: 1px solid rgba(128, 128, 128, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+            color: inherit;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .pm-kpi-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            color: inherit;
+            text-decoration: none;
+        }
+        .dark .pm-kpi-card {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #242424;
+        }
+        .pm-kpi-card__icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+        .pm-kpi-card__icon--indigo {
+            background: #eef2ff;
+            color: var(--pm-indigo);
+        }
+        .pm-kpi-card__icon--green {
+            background: #dcfce7;
+            color: var(--pm-green);
+        }
+        .pm-kpi-card__icon--amber {
+            background: #fef3c7;
+            color: var(--pm-amber);
+        }
+        .pm-kpi-card__icon--red {
+            background: #fee2e2;
+            color: var(--pm-red);
+        }
+        .dark .pm-kpi-card__icon--indigo {
+            background: #312e81;
+        }
+        .dark .pm-kpi-card__icon--green {
+            background: #14532d;
+        }
+        .dark .pm-kpi-card__icon--amber {
+            background: #78350f;
+        }
+        .dark .pm-kpi-card__icon--red {
+            background: #7f1d1d;
+        }
+        .pm-kpi-card__label {
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 11px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            opacity: 0.5;
+        }
+        .pm-kpi-card__value {
+            margin-bottom: 4px;
+            font-weight: 800;
+            font-size: 28px;
+            line-height: 1;
+        }
+        .pm-kpi-card__sub {
+            font-size: 12px;
+            opacity: 0.6;
+        }
+        .pm-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            gap: 3px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .pm-badge--green {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .pm-badge--amber {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .pm-badge--red {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .pm-badge--blue {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .dark .pm-badge--green {
+            background: #166534;
+            color: #bbf7d0;
+        }
+        .dark .pm-badge--amber {
+            background: #92400e;
+            color: #fde68a;
+        }
+        .dark .pm-badge--red {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+        .dark .pm-badge--blue {
+            background: #1e3a8a;
+            color: #bfdbfe;
+        }
+
+        .pm-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            align-items: start;
+            gap: 20px;
+        }
+        .pm-main {
+            min-width: 0;
+        }
+        .pm-sidebar {
+            display: flex;
+            position: sticky;
+            top: 90px;
+            flex-direction: column;
+            gap: 16px;
+            max-height: calc(100vh - 90px - 24px);
+            overflow-y: auto;
+        }
+        .pm-sidebar::-webkit-scrollbar {
+            width: 3px;
+        }
+        .pm-sidebar::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(128, 128, 128, 0.2);
+        }
+
+        .pm-chart-grid {
+            display: grid;
+            /* minmax(0, ...): a nowrap legend must not stretch the column under the side panel. */
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-bottom: 20px;
+            gap: 16px;
+        }
+        .pm-chart-card {
+            min-width: 0;
+            overflow: visible;
+            border: 1px solid rgba(128, 128, 128, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+        }
+        .dark .pm-chart-card {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #242424;
+        }
+        .pm-chart-card--wide {
+            grid-column: span 2;
+        }
+        .pm-chart-card__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px 0;
+        }
+        .pm-chart-card__title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .pm-chart-card__subtitle {
+            margin-top: 2px;
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .pm-chart-card__body {
+            padding: 6px 10px 10px;
+        }
+        .pm-pill-legend {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 8px 0;
+        }
+        .pm-pill-chips {
+            display: contents;
+        }
+        .pm-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 999px;
+            background: none;
+            color: inherit;
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: opacity 0.15s, border-color 0.15s;
+        }
+        .pm-pill:hover {
+            border-color: var(--pm-indigo);
+        }
+        /* Light card tooltip for legend chips (same as the main dashboard legend) */
+        .pm-pill[data-tip] { position: relative; }
+        .pm-pill[data-tip]::after {
+            content: attr(data-tip);
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%);
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            background: #ffffff;
+            color: #334155;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.12s;
+            z-index: 50;
+        }
+        .pm-pill[data-tip]:hover::after { opacity: 1; visibility: visible; }
+        .dark .pm-pill[data-tip]::after { background: #242424; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
+        .pm-pill__dot {
+            width: 8px;
+            height: 8px;
+            flex-shrink: 0;
+            border-radius: 50%;
+        }
+        .pm-pill__name {
+            max-width: 130px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pm-pill--off {
+            opacity: 0.45;
+        }
+        .pm-pill--off .pm-pill__dot {
+            filter: grayscale(1);
+        }
+        .pm-pill--more {
+            border-style: dashed;
+            color: var(--pm-indigo);
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+        .pm-pill-more {
+            position: relative;
+            display: inline-block;
+        }
+        .pm-pill-pop {
+            display: none;
+            position: absolute;
+            right: 0;
+            bottom: 100%;
+            padding-bottom: 8px;
+            z-index: 40;
+        }
+        .pm-pill-more:hover .pm-pill-pop,
+        .pm-pill-more:focus-within .pm-pill-pop {
+            display: block;
+        }
+        .pm-pill-pop__box {
+            width: max-content;
+            min-width: 230px;
+            max-width: 340px;
+            padding: 8px 4px 6px;
+            border: 1px solid rgba(128, 128, 128, 0.15);
+            border-radius: 10px;
+            background: #ffffff;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+        }
+        .dark .pm-pill-pop__box {
+            background: #242424;
+            color: #dddddd;
+        }
+        .pm-pill-pop__list {
+            max-height: 190px;
+            overflow-y: auto;
+        }
+        .pm-pill-pop__row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .pm-pill-pop__row:hover {
+            background: rgba(128, 128, 128, 0.1);
+        }
+        .pm-pill-pop__row input {
+            margin: 0;
+            accent-color: var(--pm-indigo);
+        }
+        .pm-pill-pop__text {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .pm-pill-pop__count {
+            margin-left: auto;
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.7;
+        }
+        .pm-chart-card:has(.pm-pill-more:hover),
+        .pm-chart-card:has(.pm-pill-more:focus-within) {
+            position: relative;
+            z-index: 30;
+        }
+        .pm-chart-card__body--scroll {
+            max-height: 420px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .pm-chart-card__body--scroll::-webkit-scrollbar {
+            width: 3px;
+        }
+        .pm-chart-card__body--scroll::-webkit-scrollbar-thumb {
+            background: rgba(156, 156, 156, 0.2);
+            border-radius: 4px;
+        }
+
+        .pm-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 0;
+            gap: 8px;
+            font-size: 13px;
+            text-align: center;
+            opacity: 0.6;
+        }
+        .pm-empty img {
+            width: 100px;
+            opacity: 0.7;
+        }
+        .pm-skeleton {
+            border-radius: 12px;
+            background: linear-gradient(90deg, rgba(128, 128, 128, 0.1) 25%, transparent 50%, rgba(128, 128, 128, 0.1) 75%);
+            background-size: 200% 100%;
+            animation: pm-shimmer 1.5s infinite;
+        }
+        @keyframes pm-shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+        .pm-skeleton--kpi {
+            height: 110px;
+        }
+
+        .pm-info-panel {
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 1px solid rgba(128, 128, 128, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+        }
+        .dark .pm-info-panel {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #242424;
+        }
+        .pm-info-panel__header {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px 10px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+        }
+        .pm-info-panel__title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        /* How many records the card holds, beside its title. Hidden at zero. */
+        .pm-count-badge[hidden] { display: none; }
+        .pm-count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: var(--pm-indigo);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    /* Title on top, the date period / basis the card lists on the line below. */
+    .pm-info-panel__heading { min-width: 0; }
+    .pm-info-panel__sub { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+        .pm-info-panel__body {
+            flex: 1;
+            max-height: 350px;
+            padding: 8px 16px 12px;
+            overflow-y: auto;
+        }
+        .pm-info-panel__empty {
+            padding: 30px 0;
+            font-size: 12px;
+            text-align: center;
+            opacity: 0.4;
+        }
+
+        .pm-risk-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            gap: 10px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.06);
+            color: inherit;
+            text-decoration: none;
+        }
+        .pm-risk-item:last-child {
+            border-bottom: none;
+        }
+        .pm-risk-item:hover {
+            opacity: 0.8;
+        }
+        .pm-risk-item__avatar {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            overflow: hidden;
+            border-radius: 50%;
+            background: #fee2e2;
+            color: var(--pm-red);
+            font-weight: 700;
+            font-size: 11px;
+        }
+        .dark .pm-risk-item__avatar {
+            background: #7f1d1d;
+        }
+        .pm-risk-item__avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .pm-risk-item__info {
+            flex: 1;
+            min-width: 0;
+        }
+        .pm-risk-item__name {
+            overflow: hidden;
+            font-weight: 600;
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .pm-risk-item__detail {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .pm-risk-item__progress {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 6px;
+        }
+        .pm-risk-item__bar {
+            width: 50px;
+            height: 6px;
+            overflow: hidden;
+            border-radius: 3px;
+            background: rgba(128, 128, 128, 0.1);
+        }
+        .pm-risk-item__fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+        .pm-risk-item__pct {
+            min-width: 30px;
+            font-weight: 700;
+            font-size: 11px;
+            text-align: right;
+        }
+
+        .pm-performer-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            gap: 10px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.06);
+            color: inherit;
+            text-decoration: none;
+        }
+        .pm-performer-item:last-child {
+            border-bottom: none;
+        }
+        .pm-performer-item:hover {
+            opacity: 0.8;
+        }
+        .pm-performer-item__avatar {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            overflow: hidden;
+            border-radius: 50%;
+            background: #dcfce7;
+            color: var(--pm-green);
+            font-weight: 700;
+            font-size: 11px;
+        }
+        .dark .pm-performer-item__avatar {
+            background: #14532d;
+        }
+        .pm-performer-item__avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .pm-performer-item__info {
+            flex: 1;
+            min-width: 0;
+        }
+        .pm-performer-item__name {
+            overflow: hidden;
+            font-weight: 600;
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .pm-performer-item__detail {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .pm-performer-item__score {
+            flex-shrink: 0;
+            color: var(--pm-green);
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .pm-meeting-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            gap: 10px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.06);
+            color: inherit;
+            text-decoration: none;
+        }
+        .pm-meeting-item:last-child {
+            border-bottom: none;
+        }
+        .pm-meeting-item:hover {
+            opacity: 0.8;
+        }
+        /* Date and time as one tag on the right of each meeting row
+           (same look as the Recruitment dashboard's Interviews list) */
+        .pm-meeting-item__when {
+            flex-shrink: 0;
+            margin-left: auto;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--primary-600, #E54F38) 12%, transparent);
+            color: var(--primary-600, #E54F38);
+            font-weight: 700;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .dark .pm-meeting-item__when {
+            background: color-mix(in srgb, var(--primary-600, #E54F38) 25%, transparent);
+            color: var(--primary-300, #fcedeb);
+        }
+        .pm-meeting-item__info {
+            flex: 1;
+            min-width: 0;
+        }
+        .pm-meeting-item__title {
+            overflow: hidden;
+            font-weight: 600;
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .pm-meeting-item__meta {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+
+        /* Customize Panel */
+        .pm-btn-customize {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+        }
+        .pm-customize-overlay {
+            z-index: 1050;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .pm-customize-overlay--open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .pm-customize-panel {
+            display: flex;
+            z-index: 1051;
+            position: fixed;
+            top: 0;
+            right: -420px;
+            flex-direction: column;
+            width: 400px;
+            height: 100vh;
+            background: #ffffff;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
+            transition: right 0.25s ease;
+        }
+        .dark .pm-customize-panel {
+            background: #242424;
+        }
+        .pm-customize-panel--open {
+            right: 0;
+        }
+        .pm-customize-panel__header {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+        }
+        .pm-customize-panel__header h3 {
+            margin: 0;
+            font-weight: 700;
+            font-size: 16px;
+        }
+        .pm-customize-panel__close {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.08);
+            color: inherit;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .pm-customize-panel__close:hover {
+            background: rgba(128, 128, 128, 0.16);
+        }
+        .pm-customize-panel__body {
+            flex: 1;
+            padding: 12px 20px;
+            overflow-y: auto;
+        }
+        .pm-customize-panel__footer {
+            display: flex;
+            flex-shrink: 0;
+            justify-content: space-between;
+            padding: 14px 20px;
+            border-top: 1px solid rgba(128, 128, 128, 0.12);
+        }
+        .pm-cust-btn {
+            padding: 7px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .pm-cust-btn--primary {
+            background: var(--pm-indigo);
+            color: #fff;
+        }
+        .pm-cust-btn--primary:hover {
+            opacity: 0.9;
+        }
+        .pm-cust-btn--ghost {
+            background: none;
+            color: inherit;
+            opacity: 0.6;
+        }
+        .pm-cust-btn--ghost:hover {
+            opacity: 1;
+        }
+        .pm-cust-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            padding: 10px 12px;
+            gap: 10px;
+            border: 1px solid rgba(128, 128, 128, 0.1);
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.02);
+            cursor: grab;
+            user-select: none;
+        }
+        .pm-cust-item:active {
+            cursor: grabbing;
+        }
+        .pm-cust-item.pm-dragging {
+            border-color: var(--pm-indigo);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            opacity: 0.85;
+        }
+        .pm-cust-item.pm-drag-over {
+            border-top: 2px solid var(--pm-indigo);
+        }
+        .pm-cust-item__handle {
+            flex-shrink: 0;
+            font-size: 16px;
+            cursor: grab;
+            opacity: 0.3;
+        }
+        .pm-cust-item__label {
+            flex: 1;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        .pm-cust-item__toggle {
+            position: relative;
+            flex-shrink: 0;
+            width: 36px;
+            height: 20px;
+            border: none;
+            border-radius: 12px;
+            background: #e2e8f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dark .pm-cust-item__toggle {
+            background: #334155;
+        }
+        .pm-cust-item__toggle::after {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            content: '';
+            transition: transform 0.2s;
+        }
+        .pm-cust-item__toggle--on {
+            background: var(--pm-indigo);
+        }
+        .dark .pm-cust-item__toggle--on {
+            background: var(--pm-indigo);
+        }
+        .pm-cust-item__toggle--on::after {
+            transform: translateX(16px);
+        }
+        @media (max-width: 1024px) {
+            .pm-customize-panel {
+                right: -340px;
+                width: 320px;
+            }
+        }
+        @media (max-width: 640px) {
+            .pm-customize-panel {
+                right: -100%;
+                width: 100%;
+            }
+        }
+
+        /* Period Picker */
+        .pm-period-picker {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+        .pm-period-picker input[type='date'] {
+            padding: 5px 8px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 6px;
+            outline: none;
+            background: transparent;
+            color: inherit;
+            font-size: 12px;
+            transition: border-color 0.15s;
+        }
+        .pm-period-picker input[type='date']:focus {
+            border-color: var(--pm-indigo);
+        }
+        .pm-period-picker__sep {
+            font-size: 11px;
+            opacity: 0.4;
+        }
+        .pm-period-preset {
+            padding: 4px 10px;
+            border: 1px solid rgba(128, 128, 128, 0.15);
+            border-radius: 6px;
+            background: none;
+            color: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .pm-period-preset:hover {
+            border-color: var(--pm-indigo);
+            color: var(--pm-indigo);
+        }
+        .pm-period-preset--active {
+            border-color: var(--pm-indigo);
+            background: var(--pm-indigo);
+            color: #fff;
+        }
+        .pm-period-preset--active:hover {
+            border-color: var(--pm-indigo);
+            background: var(--pm-indigo);
+            color: #fff;
+        }
+        .dark .pm-period-picker input[type='date'] {
+            color-scheme: dark;
+        }
+
+        /* Auto-refresh */
+        .pm-refresh {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .pm-refresh__dot {
+            flex-shrink: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--pm-green);
+        }
+        .pm-refresh__dot--pulse {
+            animation: pm-pulse 2s infinite;
+        }
+        @keyframes pm-pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+        .pm-refresh__toggle {
+            padding: 2px;
+            border: none;
+            background: none;
+            color: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .pm-refresh__toggle:hover {
+            opacity: 1;
+        }
+        #chart-obj-status .apexcharts-pie-slice-donut,
+        #chart-kr-status .apexcharts-pie-slice-donut,
+        #chart-fb-status .apexcharts-pie-slice-donut {
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (max-width: 1280px) {
+            .pm-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .pm-sidebar {
+                display: grid;
+                position: static;
+                grid-template-columns: 1fr 1fr 1fr;
+                max-height: none;
+                overflow-y: visible;
+            }
+        }
+        @media (max-width: 1024px) {
+            .pm-kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .pm-chart-grid {
+                grid-template-columns: 1fr;
+            }
+            .pm-chart-card--wide {
+                grid-column: span 1;
+            }
+            .pm-sidebar {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 640px) {
+            .pm-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <div class="pm-dashboard">
+        <div class="pm-header">
+            <div>
+                <h1>{% trans "Performance Dashboard" %}</h1>
+                <div class="pm-header__date" id="pm-date"></div>
+                <div class="pm-refresh">
+                    <span class="pm-refresh__dot" id="pm-refresh-dot"></span><span
+                        id="pm-refresh-text"
+                    >{% trans "Just now" %}</span><button
+                        class="pm-refresh__toggle"
+                        id="pm-refresh-toggle"
+                        title="{% trans 'Toggle auto-refresh' %}"
+                    >
+                        ⟳
+                    </button>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px">
+                <div class="pm-period-picker">
+                    <button class="pm-period-preset" data-preset="today">{% trans "Today" %}</button>
+                    <button class="pm-period-preset" data-preset="this_week">{% trans "This Week" %}</button>
+                    <button class="pm-period-preset" data-preset="last_week">{% trans "Last Week" %}</button>
+                    <button class="pm-period-preset" data-preset="this_month">{% trans "This Month" %}</button>
+                    <button class="pm-period-preset" data-preset="last_month">{% trans "Last Month" %}</button>
+                    <button class="pm-period-preset" data-preset="this_year">{% trans "This Year" %}</button>
+                    <input type="date" id="pm-from-date" title="{% trans 'From' %}">
+                    <span class="pm-period-picker__sep">&rarr;</span>
+                    <input type="date" id="pm-to-date" title="{% trans 'To' %}">
+                </div>
+                <button class="oh-btn oh-btn--secondary" id="pm-open-customize" title="{% trans 'Customize' %}">
+                    ⚙ {% trans "Customize" %}
+                </button>
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+            <span tabindex="0" role="img" style="display:inline-flex;cursor:help;opacity:0.5;" title="{% trans 'Summary tiles show all-time totals and do not follow the selected period.' %}" aria-label="{% trans 'Summary tiles show all-time totals and do not follow the selected period.' %}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </span>
+        </div>
+        <div class="pm-kpi-grid" id="pm-kpi-grid">
+            <div class="pm-skeleton pm-skeleton--kpi"></div>
+            <div class="pm-skeleton pm-skeleton--kpi"></div>
+            <div class="pm-skeleton pm-skeleton--kpi"></div>
+            <div class="pm-skeleton pm-skeleton--kpi"></div>
+        </div>
+
+        <div class="pm-layout">
+            <div class="pm-main">
+                <div class="pm-chart-grid">
+                    <div
+                        class="pm-chart-card"
+                        data-chart-id="obj_status"
+                        data-chart-label="{% trans 'Objective Status' %}"
+                    >
+                        <div class="pm-chart-card__header">
+                            <div>
+                                <div class="pm-chart-card__title">{% trans "Objective Status" %}</div>
+                                <div class="pm-chart-card__subtitle">{% trans "Active objectives" %}<span data-period-label></span></div>
+                            </div>
+                        </div>
+                        <div class="pm-chart-card__body"><div id="chart-obj-status"></div><div id="legend-obj-status" class="pm-pill-legend"></div></div>
+                    </div>
+
+                    <div
+                        class="pm-chart-card"
+                        data-chart-id="kr_status"
+                        data-chart-label="{% trans 'Key Result Status' %}"
+                    >
+                        <div class="pm-chart-card__header">
+                            <div>
+                                <div class="pm-chart-card__title">{% trans "Key Result Status" %}</div>
+                                <div class="pm-chart-card__subtitle">{% trans "Key results" %}<span data-period-label></span></div>
+                            </div>
+                        </div>
+                        <div class="pm-chart-card__body"><div id="chart-kr-status"></div><div id="legend-kr-status" class="pm-pill-legend"></div></div>
+                    </div>
+
+                    <div
+                        class="pm-chart-card"
+                        data-chart-id="fb_status"
+                        data-chart-label="{% trans 'Feedback Status' %}"
+                    >
+                        <div class="pm-chart-card__header">
+                            <div>
+                                <div class="pm-chart-card__title">{% trans "Feedback Status" %}</div>
+                                <div class="pm-chart-card__subtitle">{% trans "360° feedback cycles" %}<span data-period-label></span></div>
+                            </div>
+                        </div>
+                        <div class="pm-chart-card__body"><div id="chart-fb-status"></div><div id="legend-fb-status" class="pm-pill-legend"></div></div>
+                    </div>
+
+                    <div
+                        class="pm-chart-card"
+                        data-chart-id="dept_performance"
+                        data-chart-label="{% trans 'Department Performance' %}"
+                    >
+                        <div class="pm-chart-card__header">
+                            <div>
+                                <div class="pm-chart-card__title">{% trans "Department Performance" %}</div>
+                                <div class="pm-chart-card__subtitle">
+                                    {% trans "Avg objective progress by department" %}<span data-period-label></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pm-chart-card__body"><div id="chart-dept-perf"></div><div id="legend-dept-perf" class="pm-pill-legend"></div></div>
+                    </div>
+
+                    <div
+                        class="pm-chart-card pm-chart-card--wide"
+                        data-chart-id="okr_overview"
+                        data-chart-label="{% trans 'OKR Progress Overview' %}"
+                    >
+                        <div class="pm-chart-card__header">
+                            <div>
+                                <div class="pm-chart-card__title">{% trans "OKR Progress Overview" %}</div>
+                                <div class="pm-chart-card__subtitle">
+                                    {% trans "Top objectives with key result breakdown" %}<span data-period-label></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pm-chart-card__body pm-chart-card__body--scroll"><div id="pm-okr-overview"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pm-sidebar">
+                <div class="pm-info-panel">
+                    <div class="pm-info-panel__header">
+                        <div class="pm-info-panel__heading">
+                            <div class="pm-info-panel__title">{% trans "Top Performers" %}<span id="pm-performers-count" class="pm-count-badge" hidden title="{% trans 'Employees with objectives in this period' %}">0</span></div>
+                            <div class="pm-info-panel__sub" data-period-label="bare"></div>
+                        </div>
+                    </div>
+                    <div class="pm-info-panel__body" id="pm-performers">
+                        <div class="pm-info-panel__empty">{% trans "Loading..." %}</div>
+                    </div>
+                </div>
+                <div class="pm-info-panel">
+                    <div class="pm-info-panel__header">
+                        <div class="pm-info-panel__heading">
+                            <div class="pm-info-panel__title">{% trans "Upcoming Meetings" %}<span id="pm-meetings-count" class="pm-count-badge" hidden title="{% trans 'Meetings in the next 14 days' %}">0</span></div>
+                            <div class="pm-info-panel__sub">{% trans "Next 14 days" %}</div>
+                        </div>
+                    </div>
+                    <div class="pm-info-panel__body" id="pm-meetings">
+                        <div class="pm-info-panel__empty">{% trans "Loading..." %}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customize Panel -->
+    <div class="pm-customize-overlay" id="pm-customize-overlay"></div>
+    <div class="pm-customize-panel" id="pm-customize-panel">
+        <div class="pm-customize-panel__header">
+            <h3>{% trans "Customize Dashboard" %}</h3>
+            <button class="pm-customize-panel__close" id="pm-close-customize">&times;</button>
+        </div>
+        <div class="pm-customize-panel__body" id="pm-customize-list"></div>
+        <div class="pm-customize-panel__footer">
+            <button class="pm-cust-btn pm-cust-btn--ghost" id="pm-reset-customize">{% trans "Reset" %}</button>
+            <button class="pm-cust-btn pm-cust-btn--primary" id="pm-save-customize">{% trans "Save" %}</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+            const textColor = isDark ? '#e2e8f0' : '#334155';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+            const cardBg = isDark ? '#242424' : '#ffffff';
+            // The active theme's primary colour, so slices that use it follow the theme.
+            const themePrimary = getComputedStyle(document.documentElement).getPropertyValue('--primary-600').trim() || '#E54F38';
+            const COLORS = [themePrimary,'#22c55e','#f59e0b','#ef4444','#3b82f6','#a855f7','#06b6d4','#ec4899','#14b8a6','#f97316'];
+            const statusColors = { 'Not Started': '#94a3b8', 'On Track': '#22c55e', 'Behind': '#f59e0b', 'At Risk': '#ef4444', 'Closed': themePrimary };
+            const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            const emptyHtml = (msg) => `<div class="pm-empty"><img src="/static/images/ui/no_records.svg" alt="">${msg}</div>`;
+            const objectiveListUrl = "{% url 'employee-objective-list-view' %}";
+            const objectiveListUrlFor = id => id ? `${objectiveListUrl}?employee_id=${id}` : '#';
+
+            // ── Period Picker ──
+            const PERIOD_KEY = 'pm_period_v2';
+            const fromInput = document.getElementById('pm-from-date');
+            const toInput = document.getElementById('pm-to-date');
+            // Local-time YYYY-MM-DD (toISOString() shifts the day outside UTC).
+            function ymdLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+            function getFirstOfMonth() { const t = new Date(); return ymdLocal(new Date(t.getFullYear(), t.getMonth(), 1)); }
+            function getLastOfMonth() { const t = new Date(); return ymdLocal(new Date(t.getFullYear(), t.getMonth() + 1, 0)); }
+            function presetRange(p) {
+                const t = new Date();
+                if (p === 'today') return [t, t];
+                if (p === 'this_week') {
+                    const dow = (t.getDay() - {{ first_day_of_week|default:1 }} + 7) % 7; // days since the configured first day of the week
+                    const from = new Date(t.getFullYear(), t.getMonth(), t.getDate() - dow);
+                    return [from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6)];
+                }
+                if (p === 'last_week') {
+                    const dow = (t.getDay() - {{ first_day_of_week|default:1 }} + 7) % 7; // days since the configured first day of the week
+                    const from = new Date(t.getFullYear(), t.getMonth(), t.getDate() - dow - 7);
+                    return [from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6)];
+                }
+                if (p === 'this_month') return [new Date(t.getFullYear(), t.getMonth(), 1), new Date(t.getFullYear(), t.getMonth() + 1, 0)];
+                if (p === 'last_month') return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+                if (p === 'this_year') return [new Date(t.getFullYear(), 0, 1), new Date(t.getFullYear(), 11, 31)];
+                return null;
+            }
+            function syncPresetActive() {
+                document.querySelectorAll('.pm-period-preset').forEach(b => {
+                    const r = presetRange(b.dataset.preset);
+                    const matches = r && fromInput.value === ymdLocal(r[0]) && toInput.value === ymdLocal(r[1]);
+                    b.classList.toggle('pm-period-preset--active', !!matches);
+                });
+            }
+            function initPeriod() {
+                const saved = sessionStorage.getItem(PERIOD_KEY);
+                if (saved) { try { const p = JSON.parse(saved); fromInput.value = p.from; toInput.value = p.to; return; } catch {} }
+                fromInput.value = getFirstOfMonth(); toInput.value = getLastOfMonth();
+            }
+            function savePeriod() { sessionStorage.setItem(PERIOD_KEY, JSON.stringify({ from: fromInput.value, to: toInput.value })); }
+            function periodParams() { const f = fromInput.value, t = toInput.value; return (f && t) ? ("from_date=" + encodeURIComponent(f) + "&to_date=" + encodeURIComponent(t)) : ""; }
+            function urlWithPeriod(u) { return u + (u.includes('?') ? '&' : '?') + periodParams(); }
+            function fetchP(url) { return fetch(urlWithPeriod(url)); }
+            // ── Period label shown as suffix on period-aware chart subtitles ──
+            const PRESET_LABELS = {
+                today: '{% trans "Today"|escapejs %}',
+                this_week: '{% trans "This Week"|escapejs %}',
+                last_week: '{% trans "Last Week"|escapejs %}',
+                this_month: '{% trans "This Month"|escapejs %}',
+                last_month: '{% trans "Last Month"|escapejs %}',
+                this_year: '{% trans "This Year"|escapejs %}',
+            };
+            function shortDate(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+            function detectPreset() {
+                for (const p of Object.keys(PRESET_LABELS)) {
+                    const r = presetRange(p);
+                    if (r && fromInput.value === ymdLocal(r[0]) && toInput.value === ymdLocal(r[1])) return p;
+                }
+                return '';
+            }
+            function periodLabel() {
+                const preset = detectPreset();
+                const from = new Date(fromInput.value + 'T00:00:00');
+                const to = new Date(toInput.value + 'T00:00:00');
+                let detail;
+                if (preset === 'this_month' || preset === 'last_month') detail = from.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                else if (preset === 'this_year') detail = String(from.getFullYear());
+                else if (preset === 'today') detail = shortDate(from);
+                else detail = shortDate(from) + ' – ' + shortDate(to);
+                return (PRESET_LABELS[preset] || '{% trans "Custom"|escapejs %}') + ' · ' + detail;
+            }
+            // Header subtitle: today's date, as on the other dashboards.
+            document.getElementById('pm-date').textContent = new Date().toLocaleDateString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            function applyPeriodLabels() {
+                const label = ' — ' + periodLabel();
+                document.querySelectorAll('[data-period-label]').forEach(el => { el.textContent = el.dataset.periodLabel === 'bare' ? periodLabel() : label; });
+            }
+            function setPreset(p) {
+                const r = presetRange(p);
+                if (!r) return;
+                fromInput.value = ymdLocal(r[0]); toInput.value = ymdLocal(r[1]);
+                savePeriod(); syncPresetActive(); applyPeriodLabels();
+                refreshAllData();
+            }
+            document.querySelectorAll('.pm-period-preset').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.preset)));
+            [fromInput, toInput].forEach(i => i.addEventListener('change', () => {
+                if (!fromInput.value || !toInput.value) return;
+                savePeriod(); syncPresetActive(); applyPeriodLabels(); refreshAllData();
+            }));
+            initPeriod();
+            syncPresetActive();
+            applyPeriodLabels();
+
+            // ── Chart Customize ──
+            const CUST_KEY = 'pm_chart_prefs';
+            function getDefaultOrder() { return Array.from(document.querySelectorAll('[data-chart-id]')).map(c => ({ id: c.dataset.chartId, visible: true })); }
+            function loadCustPrefs() { try { const r = localStorage.getItem(CUST_KEY); return r ? JSON.parse(r) : null; } catch { return null; } }
+            function saveCustPrefs(p) { localStorage.setItem(CUST_KEY, JSON.stringify(p)); }
+            function applyCustPrefs(p) {
+                if (!p) return;
+                const container = document.querySelector('.pm-chart-grid');
+                const cards = {}; container.querySelectorAll('[data-chart-id]').forEach(c => { cards[c.dataset.chartId] = c; });
+                p.forEach(pr => { const card = cards[pr.id]; if (card) { container.appendChild(card); if (pr.visible === false) card.style.display = 'none'; else card.style.display = ''; } });
+                Object.keys(cards).forEach(id => { if (!p.find(pr => pr.id === id)) { container.appendChild(cards[id]); cards[id].style.display = ''; } });
+            }
+            applyCustPrefs(loadCustPrefs());
+
+            const custOverlay = document.getElementById('pm-customize-overlay');
+            const custPanel = document.getElementById('pm-customize-panel');
+            const custList = document.getElementById('pm-customize-list');
+
+            function openCust() {
+                const prefs = loadCustPrefs() || getDefaultOrder();
+                const allCards = {}; document.querySelectorAll('[data-chart-id]').forEach(c => { allCards[c.dataset.chartId] = { id: c.dataset.chartId, label: c.dataset.chartLabel }; });
+                const ordered = []; prefs.forEach(p => { if (allCards[p.id]) ordered.push({ ...allCards[p.id], visible: p.visible !== false }); });
+                Object.keys(allCards).forEach(id => { if (!ordered.find(o => o.id === id)) ordered.push({ ...allCards[id], visible: true }); });
+                let html = ''; ordered.forEach((item, idx) => {
+                    html += `<div class="pm-cust-item" draggable="true" data-cust-id="${item.id}"><span class="pm-cust-item__handle">&#x2630;</span><div class="pm-cust-item__label">${item.label}</div><button class="pm-cust-item__toggle ${item.visible ? 'pm-cust-item__toggle--on' : ''}" data-cust-toggle="${item.id}"></button></div>`;
+                });
+                custList.innerHTML = html;
+                initCustDrag();
+                custOverlay.classList.add('pm-customize-overlay--open'); custPanel.classList.add('pm-customize-panel--open');
+            }
+            function closeCust() { custOverlay.classList.remove('pm-customize-overlay--open'); custPanel.classList.remove('pm-customize-panel--open'); }
+
+            function initCustDrag() {
+                let dragEl = null;
+                custList.querySelectorAll('.pm-cust-item').forEach(item => {
+                    item.addEventListener('dragstart', e => { dragEl = item; item.classList.add('pm-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+                    item.addEventListener('dragend', () => { if (dragEl) dragEl.classList.remove('pm-dragging'); custList.querySelectorAll('.pm-cust-item').forEach(i => i.classList.remove('pm-drag-over')); dragEl = null; });
+                    item.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (item !== dragEl) item.classList.add('pm-drag-over'); });
+                    item.addEventListener('dragleave', () => item.classList.remove('pm-drag-over'));
+                    item.addEventListener('drop', e => { e.preventDefault(); item.classList.remove('pm-drag-over'); if (dragEl && item !== dragEl) { const items = Array.from(custList.querySelectorAll('.pm-cust-item')); if (items.indexOf(dragEl) < items.indexOf(item)) item.parentNode.insertBefore(dragEl, item.nextSibling); else item.parentNode.insertBefore(dragEl, item); } });
+                });
+                custList.querySelectorAll('.pm-cust-item__toggle').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); btn.classList.toggle('pm-cust-item__toggle--on'); }));
+            }
+
+            function getCustState() { return Array.from(custList.querySelectorAll('.pm-cust-item')).map(item => ({ id: item.dataset.custId, visible: item.querySelector('.pm-cust-item__toggle').classList.contains('pm-cust-item__toggle--on') })); }
+
+            document.getElementById('pm-open-customize').addEventListener('click', openCust);
+            document.getElementById('pm-close-customize').addEventListener('click', closeCust);
+            custOverlay.addEventListener('click', closeCust);
+            document.getElementById('pm-save-customize').addEventListener('click', () => { const p = getCustState(); saveCustPrefs(p); applyCustPrefs(p); closeCust(); });
+            document.getElementById('pm-reset-customize').addEventListener('click', () => { localStorage.removeItem(CUST_KEY); location.reload(); });
+
+            // ── Chart instance registry ──
+            // ApexCharts.render() always appends a new SVG into the target
+            // element rather than replacing it, so calling the same chart
+            // block twice (e.g. on auto-refresh) would stack duplicate
+            // charts on top of each other. Every chart goes through here so
+            // a refresh destroys the previous instance first.
+            const chartInstances = {};
+            function renderChart(key, el, options) {
+                if (!el) return null;
+                if (chartInstances[key]) {
+                    chartInstances[key].destroy();
+                    chartInstances[key] = null;
+                }
+                const chart = new ApexCharts(el, options);
+                chartInstances[key] = chart;
+                chart.render();
+                return chart;
+            }
+
+            // ── Auto-refresh ──
+            const REFRESH_INTERVAL = 300000; // 5 minutes
+            const REFRESH_KEY = 'pm_auto_refresh';
+            let refreshTimer = null;
+            let lastRefresh = Date.now();
+            const refreshDot = document.getElementById('pm-refresh-dot');
+            const refreshText = document.getElementById('pm-refresh-text');
+            const refreshToggle = document.getElementById('pm-refresh-toggle');
+            let autoRefreshOn = localStorage.getItem(REFRESH_KEY) !== 'off';
+
+            function updateRefreshText() {
+                const mins = Math.floor((Date.now() - lastRefresh) / 60000);
+                refreshText.textContent = mins < 1 ? '{% trans "Just now"|escapejs %}' : mins + '{% trans "m ago"|escapejs %}';
+            }
+            registerAutoRefresh(setInterval(updateRefreshText, 30000));
+
+            function startAutoRefresh() {
+                autoRefreshOn = true;
+                localStorage.setItem(REFRESH_KEY, 'on');
+                refreshDot.classList.add('pm-refresh__dot--pulse');
+                refreshToggle.textContent = '⟳';
+                refreshToggle.title = '{% trans "Auto-refresh ON (5 min)"|escapejs %}';
+                // Wrapped so a hidden tab does not keep fetching; refreshes once on return.
+                const refreshTick = autoRefreshWhenVisible(() => {
+                    lastRefresh = Date.now();
+                    updateRefreshText();
+                    refreshAllData();
+                });
+                refreshTimer = setInterval(refreshTick, REFRESH_INTERVAL);
+                registerAutoRefresh(refreshTimer);
+            }
+            function stopAutoRefresh() {
+                autoRefreshOn = false;
+                localStorage.setItem(REFRESH_KEY, 'off');
+                refreshDot.classList.remove('pm-refresh__dot--pulse');
+                refreshToggle.textContent = '⏸';
+                refreshToggle.title = '{% trans "Auto-refresh OFF"|escapejs %}';
+                if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+            }
+            refreshToggle.addEventListener('click', () => { if (autoRefreshOn) stopAutoRefresh(); else startAutoRefresh(); });
+            if (autoRefreshOn) startAutoRefresh(); else stopAutoRefresh();
+
+            // ─── KPI CARDS ───
+            function loadKpiCards() {
+                fetchP("{% url 'pms-dashboard-kpi' %}")
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('pm-kpi-grid').innerHTML = `
+                <a href="{% url 'employee-objective-list-view' %}?exclude_status=Closed" class="pm-kpi-card">
+                    <div class="pm-kpi-card__icon pm-kpi-card__icon--indigo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+                    <div class="pm-kpi-card__label">{% trans "Objectives"|escapejs %}</div>
+                    <div class="pm-kpi-card__value">${data.total_objectives}</div>
+                    <div class="pm-kpi-card__sub"><span class="pm-badge pm-badge--green">{% trans "Open Assignments"|escapejs %}</span></div>
+                </a>
+                <div class="pm-kpi-card" title="{% trans "Average progress across all employee key results,"|escapejs %}&#10;{% trans "Avg Progress"|escapejs %} = {% trans "Total Key Result Progress"|escapejs %} / {% trans "Total Key Results"|escapejs %} = ${data.avg_progress}%">
+                    <div class="pm-kpi-card__icon pm-kpi-card__icon--green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+                    <div class="pm-kpi-card__label">{% trans "Avg Progress"|escapejs %}</div>
+                    <div class="pm-kpi-card__value">${data.avg_progress}%</div>
+                    <div class="pm-kpi-card__sub"><span class="pm-badge pm-badge--blue">${data.total_key_results} {% trans "Key Results"|escapejs %}</span></div>
+                </div>
+                <a href="{% url 'employee-objective-list-view' %}?status=At+Risk" class="pm-kpi-card">
+                    <div class="pm-kpi-card__icon pm-kpi-card__icon--red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                    <div class="pm-kpi-card__label">{% trans "At Risk"|escapejs %}</div>
+                    <div class="pm-kpi-card__value">${data.at_risk}</div>
+                    <div class="pm-kpi-card__sub"><span class="pm-badge pm-badge--red">{% trans "Objectives Need Attention"|escapejs %}</span></div>
+                </a>
+                <a href="{% url 'feedback-view' %}?open_tab=Feedbacks%20to%20Review" class="pm-kpi-card">
+                    <div class="pm-kpi-card__icon pm-kpi-card__icon--amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+                    <div class="pm-kpi-card__label">{% trans "Feedback"|escapejs %}</div>
+                    <div class="pm-kpi-card__value">${data.total_feedbacks}</div>
+                    <div class="pm-kpi-card__sub">${data.pending_feedback > 0 ? '<span class="pm-badge pm-badge--amber">' + data.pending_feedback + ' {% trans "Pending"|escapejs %}</span>' : '<span class="pm-badge pm-badge--green">{% trans "All Reviewed"|escapejs %}</span>'}</div>
+                </a>`;
+                });
+            }
+            loadKpiCards();
+
+            // ─── OBJECTIVE STATUS ───
+            // Only a real, trusted click on a slice navigates to its list.
+            function isRealSelection(key, e) {
+                return !!(e && e.isTrusted);
+            }
+
+            const PILL_LEGEND_LIMIT = 4;
+
+            function makeOverflowLegend(el, { items, noun, isOff, onToggle }) {
+                el.style.color = textColor;
+                let visible = items.length;
+                const dot = (color) => `<span class="pm-pill__dot" style="background:${color};"></span>`;
+                const chipsHtml = (k) => items.slice(0, k).map((item, i) => `<button type="button" class="pm-pill${isOff(i) ? ' pm-pill--off' : ''}" data-idx="${i}" data-tip="${esc(item.label)}">${dot(item.color)}<span class="pm-pill__name">${esc(item.label)}</span></button>`).join('');
+                const build = (k) => {
+                    visible = k;
+                    const rest = items.slice(k);
+                    let html = `<span class="pm-pill-chips">${chipsHtml(k)}</span>`;
+                    if (rest.length) {
+                        html += `<span class="pm-pill-more"><button type="button" class="pm-pill pm-pill--more">+${rest.length} ${esc(noun)}</button><div class="pm-pill-pop"><div class="pm-pill-pop__box"><div class="pm-pill-pop__list">`
+                            + rest.map((item, j) => `<label class="pm-pill-pop__row"><input type="checkbox" data-idx="${k + j}"${isOff(k + j) ? '' : ' checked'}>${dot(item.color)}<span class="pm-pill-pop__text">${esc(item.label)}</span>${item.count != null ? `<span class="pm-pill-pop__count">${esc(item.count)}</span>` : ''}</label>`).join('')
+                            + '</div></div></div></span>';
+                    }
+                    el.innerHTML = html;
+                };
+                // Show as many chips as fit on the one row (up to the limit); the
+                // rest go behind the "+N" chip. Long names used to push it out of the card.
+                const fit = () => {
+                    let k = Math.min(items.length, PILL_LEGEND_LIMIT);
+                    build(k);
+                    while (k > 1 && el.scrollWidth > el.clientWidth + 1) build(--k);
+                    return k;
+                };
+                const render = () => { fit(); };
+                if (window.ResizeObserver) {
+                    let lastWidth = el.clientWidth;
+                    new ResizeObserver(() => {
+                        if (!el.isConnected || el.clientWidth === lastWidth) return;
+                        lastWidth = el.clientWidth;
+                        if (el.querySelector('.pm-pill-more:hover, .pm-pill-more:focus-within')) return;
+                        fit();
+                    }).observe(el);
+                }
+                const refresh = () => {
+                    const chips = el.querySelector('.pm-pill-chips');
+                    if (chips) chips.innerHTML = chipsHtml(visible);
+                    el.querySelectorAll('input[data-idx]').forEach(cb => { cb.checked = !isOff(Number(cb.dataset.idx)); });
+                };
+                el.onclick = (e) => {
+                    const chip = e.target.closest('button.pm-pill[data-idx]');
+                    if (!chip) return;
+                    onToggle(Number(chip.dataset.idx));
+                    refresh();
+                };
+                el.onchange = (e) => {
+                    if (!e.target.matches('input[data-idx]')) return;
+                    onToggle(Number(e.target.dataset.idx));
+                    refresh();
+                };
+                render();
+                return { render, refresh };
+            }
+
+            const hiddenSlices = {};
+            function makeStatusLegend(el, key, statuses, noun) {
+                if (!hiddenSlices[key]) hiddenSlices[key] = new Set(statuses.filter(s => s.status === 'Closed').map(s => s.status));
+                const hidden = hiddenSlices[key];
+                let chart = null;
+                const series = () => statuses.map(s => hidden.has(s.status) ? 0 : s.count);
+                const legend = makeOverflowLegend(el, {
+                    items: statuses.map(s => ({ label: s.label, color: statusColors[s.status] || '#94a3b8', count: s.count })),
+                    noun,
+                    isOff: (i) => hidden.has(statuses[i].status),
+                    onToggle: (i) => {
+                        const status = statuses[i].status;
+                        if (hidden.has(status)) hidden.delete(status);
+                        else if (hidden.size < statuses.length - 1) hidden.add(status);
+                        if (chart) chart.updateSeries(series());
+                    },
+                });
+                return { series, attach: (c) => { chart = c; legend.render(); } };
+            }
+
+            function loadObjectiveStatus() {
+                fetchP("{% url 'pms-dashboard-obj-status' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const total = data.statuses.reduce((a, s) => a + s.count, 0);
+                    if (!total) { document.querySelector("#chart-obj-status").innerHTML = emptyHtml('{% trans "No objectives"|escapejs %}'); return; }
+                    const pills = makeStatusLegend(document.getElementById('legend-obj-status'), 'obj-status', data.statuses, '{% trans "statuses"|escapejs %}');
+                    renderChart('obj-status', document.querySelector("#chart-obj-status"), {
+                        series: pills.series(),
+                        chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit',
+                            events: { mounted: (chart) => pills.attach(chart), dataPointSelection: (e, ctx, config) => {
+                                if (!isRealSelection('obj-status', e)) return;
+                                const status = data.statuses[config.dataPointIndex].status;
+                                window.location.href = "{% url 'employee-objective-list-view' %}?status=" + encodeURIComponent(status);
+                            }}
+                        },
+                        labels: data.statuses.map(s => s.label),
+                        colors: data.statuses.map(s => statusColors[s.status] || '#94a3b8'),
+                        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Total"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a,b)=>a+b,0) } } } } },
+                        stroke: { width: 2, colors: [cardBg] },
+                        dataLabels: { enabled: false },
+                        legend: { show: false },
+                        tooltip: { theme: isDark ? 'dark' : 'light' },
+                    });
+                });
+            }
+            loadObjectiveStatus();
+
+            // ─── KEY RESULT STATUS ───
+            function loadKeyResultStatus() {
+                fetchP("{% url 'pms-dashboard-kr-status' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const total = data.statuses.reduce((a, s) => a + s.count, 0);
+                    if (!total) { document.querySelector("#chart-kr-status").innerHTML = emptyHtml('{% trans "No key results"|escapejs %}'); return; }
+                    const pills = makeStatusLegend(document.getElementById('legend-kr-status'), 'kr-status', data.statuses, '{% trans "statuses"|escapejs %}');
+                    renderChart('kr-status', document.querySelector("#chart-kr-status"), {
+                        series: pills.series(),
+                        chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit',
+                            events: { mounted: (chart) => pills.attach(chart), dataPointSelection: (e, ctx, config) => {
+                                if (!isRealSelection('kr-status', e)) return;
+                                const status = data.statuses[config.dataPointIndex].status;
+                                window.location.href = "{% url 'employee-key-result-list-view' %}?status=" + encodeURIComponent(status);
+                            }}
+                        },
+                        labels: data.statuses.map(s => s.label),
+                        colors: data.statuses.map(s => statusColors[s.status] || '#94a3b8'),
+                        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Total"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a,b)=>a+b,0) } } } } },
+                        stroke: { width: 2, colors: [cardBg] },
+                        dataLabels: { enabled: false },
+                        legend: { show: false },
+                        tooltip: { theme: isDark ? 'dark' : 'light' },
+                    });
+                });
+            }
+            loadKeyResultStatus();
+
+            // ─── FEEDBACK STATUS ───
+            function loadFeedbackStatus() {
+                fetchP("{% url 'pms-dashboard-fb-status' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const total = data.statuses.reduce((a, s) => a + s.count, 0);
+                    if (!total) { document.querySelector("#chart-fb-status").innerHTML = emptyHtml('{% trans "No feedback"|escapejs %}'); return; }
+                    const pills = makeStatusLegend(document.getElementById('legend-fb-status'), 'fb-status', data.statuses, '{% trans "statuses"|escapejs %}');
+                    renderChart('fb-status', document.querySelector("#chart-fb-status"), {
+                        series: pills.series(),
+                        chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit',
+                            events: { mounted: (chart) => pills.attach(chart), dataPointSelection: (e, ctx, config) => {
+                                if (!isRealSelection('fb-status', e)) return;
+                                const status = data.statuses[config.dataPointIndex].status;
+                                window.location.href = "{% url 'feedback-view' %}?status=" + encodeURIComponent(status) + "&open_tab=Feedbacks%20to%20Review";
+                            }}
+                        },
+                        labels: data.statuses.map(s => s.label),
+                        colors: data.statuses.map(s => statusColors[s.status] || '#94a3b8'),
+                        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Total"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a,b)=>a+b,0) } } } } },
+                        stroke: { width: 2, colors: [cardBg] },
+                        dataLabels: { enabled: false },
+                        legend: { show: false },
+                        tooltip: { theme: isDark ? 'dark' : 'light' },
+                    });
+                });
+            }
+            loadFeedbackStatus();
+
+            // ─── DEPARTMENT PERFORMANCE ───
+            function loadDepartmentPerformance() {
+                fetchP("{% url 'pms-dashboard-dept' %}")
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.departments.length) { document.querySelector("#chart-dept-perf").innerHTML = emptyHtml('{% trans "No data"|escapejs %}'); return; }
+                    const hiddenDepts = new Set();
+                    let shown = data.departments;
+                    const buildSeries = () => [
+                        { name: '{% trans "On Track"|escapejs %}', data: shown.map(d => d.avg_progress >= 70 ? d.avg_progress : null) },
+                        { name: '{% trans "Needs Attention"|escapejs %}', data: shown.map(d => d.avg_progress >= 40 && d.avg_progress < 70 ? d.avg_progress : null) },
+                        { name: '{% trans "At Risk"|escapejs %}', data: shown.map(d => d.avg_progress < 40 ? d.avg_progress : null) },
+                    ];
+                    const deptChart = renderChart('dept-perf', document.querySelector("#chart-dept-perf"), {
+                        series: buildSeries(),
+                        chart: { type: 'bar', stacked: true, height: 300, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const d = shown[config.dataPointIndex];
+                                const base = "{% url 'employee-objective-list-view' %}";
+                                if (d && d.dept_id) {
+                                    window.location.href = base + "?employee_id__employee_work_info__department_id=" + d.dept_id;
+                                } else {
+                                    window.location.href = base;
+                                }
+                            }}
+                        },
+                        colors: ['#22c55e', '#f59e0b', '#ef4444'],
+                        plotOptions: { bar: { borderRadius: 6, horizontal: true, barHeight: '55%' } },
+                        xaxis: { categories: shown.map(d => d.department), labels: { style: { colors: textColor } }, max: 100 },
+                        yaxis: { labels: { style: { colors: textColor, fontSize: '11px' } } },
+                        grid: { borderColor: gridColor },
+                        dataLabels: { enabled: true, formatter: (v, { dataPointIndex: i }) => v === null || !shown[i] ? '' : `${v}% (${shown[i].closed}/${shown[i].total})`, style: { fontSize: '11px' } },
+                        legend: { position: 'top', horizontalAlign: 'right', labels: { colors: textColor }, fontSize: '11px', fontWeight: 500, markers: { width: 8, height: 8, radius: 3 }, itemMargin: { horizontal: 8 } },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: (v, { dataPointIndex: i }) => v === null || !shown[i] ? '' : `${v}% avg · ${shown[i].at_risk} at risk` } },
+                    });
+                    makeOverflowLegend(document.getElementById('legend-dept-perf'), {
+                        items: data.departments.map(d => ({
+                            label: d.department,
+                            color: d.avg_progress >= 70 ? '#22c55e' : d.avg_progress >= 40 ? '#f59e0b' : '#ef4444',
+                            count: `${d.avg_progress}%`,
+                        })),
+                        noun: '{% trans "departments"|escapejs %}',
+                        isOff: (i) => hiddenDepts.has(i),
+                        onToggle: (i) => {
+                            if (hiddenDepts.has(i)) hiddenDepts.delete(i);
+                            else if (hiddenDepts.size < data.departments.length - 1) hiddenDepts.add(i);
+                            shown = data.departments.filter((d, k) => !hiddenDepts.has(k));
+                            deptChart.updateOptions({ series: buildSeries(), xaxis: { categories: shown.map(d => d.department) } });
+                        },
+                    });
+                });
+            }
+            loadDepartmentPerformance();
+
+            // ─── OKR PROGRESS OVERVIEW ───
+            function loadOkrOverview() {
+                fetchP("{% url 'pms-dashboard-okr-overview' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('pm-okr-overview');
+                    if (!data.overview.length) { el.innerHTML = emptyHtml('{% trans "No objectives"|escapejs %}'); return; }
+                    let html = '<div style="padding:8px 8px 0;">';
+                    data.overview.forEach(o => {
+                        const color = statusColors[o.status] || '#94a3b8';
+                        html += `<div style="margin-bottom:16px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <div style="font-size:13px;font-weight:600;">${esc(o.objective)} -- ${esc(o.employee)}</div>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span class="pm-badge" style="background:${color}20;color:${color};">${esc(o.status)}</span>
+                        </div>
+                    </div>
+                    <div style="width:100%;height:8px;border-radius:4px;background:rgba(128,128,128,0.1);margin-bottom:8px;">
+                        <div style="width:${Math.min(o.progress, 100)}%;height:100%;border-radius:4px;background:${color};transition:width 0.5s;"></div>
+                    </div>`;
+                        if (o.key_results.length) {
+                            html += '<div style="padding-left:16px;">';
+                            o.key_results.forEach(kr => {
+                                const krColor = statusColors[kr.status] || '#94a3b8';
+                                html += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <div style="width:6px;height:6px;border-radius:50%;background:${krColor};flex-shrink:0;"></div>
+                            <div style="font-size:11px;flex:1;opacity:0.7;">${esc(kr.title)}</div>
+                            <div style="font-size:11px;font-weight:600;">${kr.current}/${kr.target}</div>
+                            <div style="font-size:10px;font-weight:700;color:${krColor};">${kr.progress}%</div>
+                        </div>`;
+                            });
+                            html += '</div>';
+                        }
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    el.innerHTML = html;
+                });
+            }
+            loadOkrOverview();
+
+            function setCountBadge(id, n) {
+                const b = document.getElementById(id);
+                b.textContent = n || 0;
+                b.hidden = !n;
+            }
+
+            // ─── TOP PERFORMERS ───
+            function loadTopPerformers() {
+                fetchP("{% url 'pms-dashboard-performers' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('pm-performers');
+                    setCountBadge('pm-performers-count', data.total);
+                    if (!data.performers.length) { el.innerHTML = '<div class="pm-info-panel__empty">{% trans "No data"|escapejs %}</div>'; return; }
+                    el.innerHTML = data.performers.map(p => {
+                        const initials = esc(String(p.name).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
+                        const avatarInner = p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : initials;
+                        return `<a href="${objectiveListUrlFor(p.id)}" class="pm-performer-item">
+                    <div class="pm-performer-item__avatar">${avatarInner}</div>
+                    <div class="pm-performer-item__info">
+                        <div class="pm-performer-item__name">${esc(p.name)}</div>
+                        <div class="pm-performer-item__detail">${p.completed}/${p.objectives} {% trans "completed"|escapejs %}${p.bonus_points > 0 ? ' · ' + p.bonus_points + ' pts' : ''}</div>
+                    </div>
+                    <div class="pm-performer-item__score">${p.avg_progress}%</div>
+                </a>`;
+                    }).join('');
+                }).catch(() => { document.getElementById('pm-performers').innerHTML = '<div class="pm-info-panel__empty">{% trans "No data"|escapejs %}</div>'; });
+            }
+            loadTopPerformers();
+
+            // ─── UPCOMING MEETINGS ───
+            function loadUpcomingMeetings() {
+                fetchP("{% url 'pms-dashboard-meetings' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('pm-meetings');
+                    setCountBadge('pm-meetings-count', data.total);
+                    if (!data.meetings.length) { el.innerHTML = '<div class="pm-info-panel__empty">{% trans "No upcoming meetings"|escapejs %}</div>'; return; }
+                    el.innerHTML = data.meetings.map(m => `
+                <a href="{% url 'view-meetings' %}?id=${encodeURIComponent(m.id)}" class="pm-meeting-item">
+                    <div class="pm-meeting-item__info">
+                        <div class="pm-meeting-item__title">${esc(m.title)}</div>
+                        <div class="pm-meeting-item__meta">${esc(m.attendees)} {% trans "attendees"|escapejs %}</div>
+                    </div>
+                    <div class="pm-meeting-item__when">${esc(m.date)}${m.time ? ' · ' + esc(m.time) : ''}</div>
+                </a>`).join('');
+                }).catch(() => { document.getElementById('pm-meetings').innerHTML = '<div class="pm-info-panel__empty">{% trans "No upcoming meetings"|escapejs %}</div>'; });
+            }
+            loadUpcomingMeetings();
+
+            // ── Re-run every load/chart function above in place (used by the
+            // auto-refresh timer instead of location.reload()).
+            function refreshAllData() {
+                loadKpiCards();
+                loadObjectiveStatus();
+                loadKeyResultStatus();
+                loadFeedbackStatus();
+                loadDepartmentPerformance();
+                loadOkrOverview();
+                loadTopPerformers();
+                loadUpcomingMeetings();
+            }
+
+        })();
+    </script>
+{% endblock %}

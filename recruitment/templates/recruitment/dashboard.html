@@ -1,0 +1,1918 @@
+{% extends "index.html" %}
+{% load static i18n %}
+
+{% block content %}
+    <script src="{% static "cdn/apexcharts/apexcharts.min.js" %}"></script>
+    <style>
+        :root {
+            --rd-indigo: var(--primary-600, #E54F38);
+            --rd-green: #22c55e;
+            --rd-amber: #f59e0b;
+            --rd-red: #ef4444;
+            --rd-blue: #3b82f6;
+            --rd-purple: #a855f7;
+            --rd-cyan: #06b6d4;
+        }
+
+        .rd-dashboard {
+            min-height: calc(100vh - 80px);
+            margin: -24px;
+            padding: 24px;
+            background: #ffffff;
+            font-family: inherit;
+        }
+        .dark .rd-dashboard {
+            background: #000000;
+        }
+
+        .rd-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .rd-header h1 {
+            font-weight: 700;
+            font-size: 22px;
+        }
+        .rd-header__date {
+            margin-top: 2px;
+            font-size: 13px;
+            opacity: 0.6;
+        }
+        .rd-btn-back {
+            padding: 6px 14px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 8px;
+            background: none;
+            color: inherit;
+            font-size: 13px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .rd-btn-back:hover {
+            border-color: var(--rd-indigo);
+            color: var(--rd-indigo);
+            text-decoration: none;
+        }
+
+        /* KPI Grid */
+        .rd-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            margin-bottom: 20px;
+            gap: 14px;
+        }
+        .rd-kpi-card {
+            display: block;
+            padding: 18px;
+            border: 1px solid rgba(128, 128, 128, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+            color: inherit;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .rd-kpi-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            color: inherit;
+            text-decoration: none;
+        }
+        .rd-kpi-card--static:hover {
+            transform: none;
+            box-shadow: none;
+            cursor: default;
+        }
+        .dark .rd-kpi-card {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #242424;
+        }
+
+        .rd-kpi-card__icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+        .rd-kpi-card__icon--amber {
+            background: #fef3c7;
+            color: var(--rd-amber);
+        }
+        .rd-kpi-card__icon--red {
+            background: #fee2e2;
+            color: var(--rd-red);
+        }
+        .rd-kpi-card__icon--green {
+            background: #dcfce7;
+            color: var(--rd-green);
+        }
+        .rd-kpi-card__icon--blue {
+            background: #dbeafe;
+            color: var(--rd-blue);
+        }
+        .rd-kpi-card__icon--purple {
+            background: #f3e8ff;
+            color: var(--rd-purple);
+        }
+        .dark .rd-kpi-card__icon--amber {
+            background: #78350f;
+        }
+        .dark .rd-kpi-card__icon--red {
+            background: #7f1d1d;
+        }
+        .dark .rd-kpi-card__icon--green {
+            background: #14532d;
+        }
+        .dark .rd-kpi-card__icon--blue {
+            background: #1e3a5f;
+        }
+        .dark .rd-kpi-card__icon--purple {
+            background: #3b0764;
+        }
+
+        .rd-kpi-card__label {
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 11px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            opacity: 0.5;
+        }
+        .rd-kpi-card__period {
+            font-weight: 500;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+        .rd-kpi-card__value {
+            margin-bottom: 4px;
+            font-weight: 800;
+            font-size: 28px;
+            line-height: 1;
+        }
+        .rd-kpi-card__sub {
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        .rd-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            gap: 3px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .rd-badge--green {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .rd-badge--amber {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .rd-badge--blue {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .rd-badge--purple {
+            background: #f3e8ff;
+            color: #6b21a8;
+        }
+        .rd-badge--primary {
+            background: var(--primary-600, #E54F38);
+            color: #ffffff;
+        }
+        .dark .rd-badge--green {
+            background: #166534;
+            color: #bbf7d0;
+        }
+        .dark .rd-badge--amber {
+            background: #92400e;
+            color: #fde68a;
+        }
+        .dark .rd-badge--blue {
+            background: #1e3a8a;
+            color: #bfdbfe;
+        }
+        .dark .rd-badge--purple {
+            background: #581c87;
+            color: #e9d5ff;
+        }
+
+        /* Chart Grid */
+        .rd-chart-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            margin-bottom: 20px;
+            gap: 16px;
+        }
+        .rd-chart-card {
+            overflow: visible;
+            border: 1px solid rgba(128, 128, 128, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+        }
+        .dark .rd-chart-card {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #242424;
+        }
+        .rd-chart-card--wide {
+            grid-column: span 2;
+        }
+
+        .rd-chart-card__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px 0;
+        }
+        .rd-chart-card__title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .rd-chart-card__subtitle {
+            margin-top: 2px;
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .rd-chart-card__body {
+            padding: 6px 10px 10px;
+        }
+
+        .rd-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 0;
+            gap: 8px;
+            font-size: 13px;
+            text-align: center;
+            opacity: 0.6;
+        }
+        .rd-empty img {
+            width: 100px;
+            opacity: 0.7;
+        }
+
+        /* Skeleton */
+        .rd-skeleton {
+            border-radius: 12px;
+            background: linear-gradient(90deg, rgba(128, 128, 128, 0.1) 25%, transparent 50%, rgba(128, 128, 128, 0.1) 75%);
+            background-size: 200% 100%;
+            animation: rd-shimmer 1.5s infinite;
+        }
+        @keyframes rd-shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+        .rd-skeleton--kpi {
+            height: 110px;
+        }
+
+        /* Pipeline Table */
+        .rd-pipeline-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+        }
+        .rd-pipeline-table th {
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+            font-weight: 600;
+            font-size: 11px;
+            text-align: left;
+            text-transform: uppercase;
+            opacity: 0.5;
+        }
+        .rd-pipeline-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.06);
+        }
+        .rd-pipeline-table tr:last-child td {
+            border-bottom: none;
+        }
+        .rd-pipeline-table tr:hover td {
+            background: rgba(99, 102, 241, 0.04);
+        }
+        .rd-pipeline-cell {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 24px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .rd-pipeline-cell--initial {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        .rd-pipeline-cell--test {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+        .rd-pipeline-cell--interview {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        .rd-pipeline-cell--hired {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        .rd-pipeline-cell--cancelled {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        .dark .rd-pipeline-cell--initial {
+            background: #334155;
+            color: #94a3b8;
+        }
+        .dark .rd-pipeline-cell--test {
+            background: #1e3a5f;
+            color: #60a5fa;
+        }
+        .dark .rd-pipeline-cell--interview {
+            background: #78350f;
+            color: #fbbf24;
+        }
+        .dark .rd-pipeline-cell--hired {
+            background: #14532d;
+            color: #4ade80;
+        }
+        .dark .rd-pipeline-cell--cancelled {
+            background: #7f1d1d;
+            color: #f87171;
+        }
+
+        /* Manager chips */
+        .rd-chip {
+            display: inline-block;
+            margin: 2px 2px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 500;
+            font-size: 11px;
+        }
+        .dark .rd-chip {
+            background: #334155;
+            color: #cbd5e1;
+        }
+
+        .rd-info-panel__subtitle { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+        .rd-panel__link {
+            flex-shrink: 0;
+            color: var(--primary-600, #E54F38);
+            font-weight: 700;
+            font-size: 11px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .rd-panel__link:hover { text-decoration: underline; }
+        /* Date and time as one tag on the right of each interview row */
+        .rd-interview-item__when {
+            flex-shrink: 0;
+            margin-left: auto;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--primary-600, #E54F38) 12%, transparent);
+            color: var(--primary-600, #E54F38);
+            font-weight: 700;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .dark .rd-interview-item__when {
+            background: color-mix(in srgb, var(--primary-600, #E54F38) 25%, transparent);
+            color: var(--primary-300, #fcedeb);
+        }
+
+        /* Interview list */
+        a.rd-interview-item { color: inherit; text-decoration: none; cursor: pointer; border-radius: 8px; transition: background 0.15s; }
+        a.rd-interview-item:hover { background: rgba(128, 128, 128, 0.08); }
+        .rd-interview-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            gap: 10px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.06);
+        }
+        .rd-interview-item:last-child {
+            border-bottom: none;
+        }
+        .rd-interview-item__date {
+            flex-shrink: 0;
+            min-width: 50px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--primary-600, #E54F38) 12%, transparent);
+            color: var(--primary-600, #E54F38);
+            font-weight: 700;
+            font-size: 11px;
+            text-align: center;
+        }
+        .dark .rd-interview-item__date {
+            background: color-mix(in srgb, var(--primary-600, #E54F38) 25%, transparent);
+            color: var(--primary-300, #fcedeb);
+        }
+        .rd-interview-item__info {
+            flex: 1;
+            min-width: 0;
+        }
+        .rd-interview-item__name {
+            overflow: hidden;
+            font-weight: 600;
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .rd-interview-item__stage {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .rd-interview-item__time {
+            flex-shrink: 0;
+            font-weight: 500;
+            font-size: 11px;
+            opacity: 0.6;
+        }
+
+        .rd-stage-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 0 18px 14px;
+            gap: 8px;
+        }
+        .rd-stage-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            gap: 6px;
+            border: 1px solid rgba(128, 128, 128, 0.25);
+            border-radius: 999px;
+            background: none;
+            color: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .rd-stage-chip__dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+        }
+        .rd-stage-chip--off {
+            text-decoration: line-through;
+            opacity: 0.45;
+        }
+
+        /* Conversion funnel */
+        .rd-funnel {
+            display: flex;
+            flex-direction: column;
+            padding: 10px 0;
+            gap: 0;
+        }
+        .rd-funnel-step {
+            display: flex;
+            align-items: center;
+            padding: 2px 4px;
+            gap: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .rd-funnel-step:hover {
+            background: rgba(99, 102, 241, 0.06);
+        }
+        .rd-funnel-step__bar {
+            display: flex;
+            align-items: center;
+            height: 28px;
+            min-width: 26px;
+            padding: 0 10px;
+            border-radius: 6px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 11px;
+            transition: width 0.5s ease, opacity 0.15s;
+        }
+        .rd-funnel-step:hover .rd-funnel-step__bar {
+            opacity: 0.85;
+        }
+        .rd-funnel-step__label {
+            min-width: 70px;
+            font-weight: 500;
+            font-size: 11px;
+            text-align: right;
+        }
+        .rd-funnel-step__rate {
+            min-width: 45px;
+            font-weight: 700;
+            font-size: 11px;
+        }
+        .rd-funnel-connector {
+            display: flex;
+            align-items: center;
+            padding: 2px 4px 2px 84px; /* align with bar start (label 70px + gap 10px + padding 4px) */
+            gap: 6px;
+        }
+        .rd-funnel-connector__line {
+            width: 2px;
+            height: 10px;
+            border-radius: 1px;
+            background: var(--rd-border, #e2e8f0);
+        }
+        .rd-funnel-connector__badge {
+            padding: 1px 7px;
+            border-radius: 10px;
+            background: rgba(99, 102, 241, 0.1);
+            color: #E54F38;
+            font-weight: 600;
+            font-size: 10px;
+        }
+        .rd-funnel-connector__drop {
+            color: var(--rd-sub, #94a3b8);
+            font-size: 10px;
+        }
+
+        /* Sidebar layout */
+        .rd-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            align-items: start;
+            gap: 20px;
+        }
+        .rd-main {
+            min-width: 0;
+        }
+        .rd-sidebar {
+            display: flex;
+            position: sticky;
+            top: 90px;
+            flex-direction: column;
+            gap: 16px;
+            max-height: calc(100vh - 90px - 24px);
+            overflow-y: auto;
+        }
+        .rd-sidebar::-webkit-scrollbar {
+            width: 3px;
+        }
+        .rd-sidebar::-webkit-scrollbar-thumb {
+            border-radius: 3px;
+            background: rgba(128, 128, 128, 0.2);
+        }
+
+        .rd-info-panel {
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 1px solid rgba(128, 128, 128, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+        }
+        .dark .rd-info-panel {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #242424;
+        }
+        .rd-info-panel__header {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px 10px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+        }
+        .rd-info-panel__title {
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .rd-info-panel__body {
+            flex: 1;
+            max-height: 350px;
+            padding: 8px 16px 12px;
+            overflow-y: auto;
+        }
+        .rd-info-panel__empty {
+            padding: 30px 0;
+            font-size: 12px;
+            text-align: center;
+            opacity: 0.4;
+        }
+
+        /* Customize Panel */
+        .rd-btn-customize {
+            display: flex;
+            align-items: center;
+            padding: 6px 12px;
+            gap: 5px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 8px;
+            background: none;
+            color: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .rd-btn-customize:hover {
+            border-color: var(--rd-indigo);
+            color: var(--rd-indigo);
+        }
+        .rd-customize-overlay {
+            z-index: 1050;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .rd-customize-overlay--open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .rd-customize-panel {
+            display: flex;
+            z-index: 1051;
+            position: fixed;
+            top: 0;
+            right: -420px;
+            flex-direction: column;
+            width: 400px;
+            height: 100vh;
+            background: #ffffff;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
+            transition: right 0.25s ease;
+        }
+        .dark .rd-customize-panel {
+            background: #242424;
+        }
+        .rd-customize-panel--open {
+            right: 0;
+        }
+        .rd-customize-panel__header {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+        }
+        .rd-customize-panel__header h3 {
+            margin: 0;
+            font-weight: 700;
+            font-size: 16px;
+        }
+        .rd-customize-panel__close {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.08);
+            color: inherit;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .rd-customize-panel__close:hover {
+            background: rgba(128, 128, 128, 0.16);
+        }
+        .rd-customize-panel__body {
+            flex: 1;
+            padding: 12px 20px;
+            overflow-y: auto;
+        }
+        .rd-customize-panel__footer {
+            display: flex;
+            flex-shrink: 0;
+            justify-content: space-between;
+            padding: 14px 20px;
+            border-top: 1px solid rgba(128, 128, 128, 0.12);
+        }
+        .rd-cust-btn {
+            padding: 7px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .rd-cust-btn--primary {
+            background: var(--rd-indigo);
+            color: #fff;
+        }
+        .rd-cust-btn--primary:hover {
+            opacity: 0.9;
+        }
+        .rd-cust-btn--ghost {
+            background: none;
+            color: inherit;
+            opacity: 0.6;
+        }
+        .rd-cust-btn--ghost:hover {
+            opacity: 1;
+        }
+        .rd-cust-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            padding: 10px 12px;
+            gap: 10px;
+            border: 1px solid rgba(128, 128, 128, 0.1);
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.02);
+            cursor: grab;
+            user-select: none;
+        }
+        .rd-cust-item:active {
+            cursor: grabbing;
+        }
+        .rd-cust-item.rd-dragging {
+            border-color: var(--rd-indigo);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            opacity: 0.85;
+        }
+        .rd-cust-item.rd-drag-over {
+            border-top: 2px solid var(--rd-indigo);
+        }
+        .rd-cust-item__handle {
+            flex-shrink: 0;
+            font-size: 16px;
+            cursor: grab;
+            opacity: 0.3;
+        }
+        .rd-cust-item__label {
+            flex: 1;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        .rd-cust-item__toggle {
+            position: relative;
+            flex-shrink: 0;
+            width: 36px;
+            height: 20px;
+            border: none;
+            border-radius: 12px;
+            background: #e2e8f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dark .rd-cust-item__toggle {
+            background: #334155;
+        }
+        .rd-cust-item__toggle::after {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            content: '';
+            transition: transform 0.2s;
+        }
+        .rd-cust-item__toggle--on {
+            background: var(--rd-indigo);
+        }
+        .dark .rd-cust-item__toggle--on {
+            background: var(--rd-indigo);
+        }
+        .rd-cust-item__toggle--on::after {
+            transform: translateX(16px);
+        }
+        @media (max-width: 1024px) {
+            .rd-customize-panel {
+                right: -340px;
+                width: 320px;
+            }
+        }
+        @media (max-width: 640px) {
+            .rd-customize-panel {
+                right: -100%;
+                width: 100%;
+            }
+        }
+
+        /* Period Picker */
+        .rd-period-picker {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+        .rd-period-picker input[type='month'] {
+            padding: 5px 8px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 6px;
+            outline: none;
+            background: transparent;
+            color: inherit;
+            font-size: 12px;
+            transition: border-color 0.15s;
+        }
+        .rd-period-picker input[type='month']:focus {
+            border-color: var(--rd-indigo);
+        }
+        .rd-period-picker__sep {
+            font-size: 11px;
+            opacity: 0.4;
+        }
+        .rd-period-preset {
+            padding: 4px 10px;
+            border: 1px solid rgba(128, 128, 128, 0.15);
+            border-radius: 6px;
+            background: none;
+            color: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .rd-period-preset:hover {
+            border-color: var(--primary-600, #E54F38);
+            color: var(--primary-600, #E54F38);
+        }
+        .rd-period-preset--active,
+        .rd-period-preset--active:hover {
+            border-color: var(--primary-600, #E54F38) !important;
+            background: var(--primary-600, #E54F38) !important;
+            color: #ffffff !important;
+        }
+        .dark .rd-period-picker input[type='month'] {
+            color-scheme: dark;
+        }
+
+        /* Auto-refresh */
+        .rd-refresh {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            opacity: 0.5;
+        }
+        .rd-refresh__dot {
+            flex-shrink: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--rd-green);
+        }
+        .rd-refresh__dot--pulse {
+            animation: rd-pulse 2s infinite;
+        }
+        @keyframes rd-pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+        .rd-refresh__toggle {
+            padding: 2px;
+            border: none;
+            background: none;
+            color: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .rd-refresh__toggle:hover {
+            opacity: 1;
+        }
+
+        /* Clickable charts */
+        #chart-offer-status .apexcharts-pie-slice-donut,
+        #chart-conversion-funnel .apexcharts-bar-area,
+        #chart-vacancy-hired .apexcharts-bar-area,
+        #chart-talent-pool .apexcharts-pie-area,
+        #chart-source-conv .apexcharts-bar-area,
+        #chart-rejection-reasons .apexcharts-bar-area,
+        #chart-joinings .apexcharts-bar-area {
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (max-width: 1280px) {
+            .rd-layout {
+                grid-template-columns: 1fr;
+            }
+            .rd-sidebar {
+                display: grid;
+                position: static;
+                grid-template-columns: 1fr 1fr;
+                max-height: none;
+                overflow-y: visible;
+            }
+        }
+        @media (max-width: 1280px) {
+            .rd-kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (max-width: 1024px) {
+            .rd-kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .rd-chart-grid {
+                grid-template-columns: 1fr;
+            }
+            .rd-chart-card--wide {
+                grid-column: span 1;
+            }
+        }
+        @media (max-width: 640px) {
+            .rd-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <div class="rd-dashboard">
+        <!-- Header -->
+        <div class="rd-header">
+            <div>
+                <h1>{% trans "Recruitment Dashboard" %}</h1>
+                <div class="rd-header__date" id="rd-date"></div>
+                <div class="rd-refresh">
+                    <span class="rd-refresh__dot" id="rd-refresh-dot"></span><span
+                        id="rd-refresh-text"
+                    >{% trans "Just now" %}</span><button
+                        class="rd-refresh__toggle"
+                        id="rd-refresh-toggle"
+                        title="{% trans 'Toggle auto-refresh' %}"
+                    >
+                        ⟳
+                    </button>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px">
+                <button class="oh-btn oh-btn--secondary" id="rd-open-customize" style="display: flex; align-items: center; gap: 5px; font-size: 13px" title="{% trans 'Customize' %}">
+                    ⚙ {% trans "Customize" %}
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="rd-kpi-grid" id="rd-kpi-grid">
+            <div class="rd-skeleton rd-skeleton--kpi"></div>
+            <div class="rd-skeleton rd-skeleton--kpi"></div>
+            <div class="rd-skeleton rd-skeleton--kpi"></div>
+            <div class="rd-skeleton rd-skeleton--kpi"></div>
+            <div class="rd-skeleton rd-skeleton--kpi"></div>
+        </div>
+
+        <!-- Main layout with sidebar -->
+        <div class="rd-layout">
+            <!-- Left: Charts -->
+            <div class="rd-main">
+                <div class="rd-chart-grid">
+                    <!-- Stage Conversion Funnel -->
+                    <div
+                        class="rd-chart-card rd-chart-card--wide"
+                        data-chart-id="stage_conversion"
+                        data-chart-label="{% trans 'Candidate By Stage Type' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Candidate By Stage Type" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "Open recruitments · click a stage to show or hide it" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-conversion-funnel"></div></div>
+                        <div class="rd-stage-legend mb-3" id="rd-stage-legend"></div>
+                    </div>
+
+                    <!-- Offer Letter Status -->
+                    <div
+                        class="rd-chart-card"
+                        data-chart-id="offer_status"
+                        data-chart-label="{% trans 'Offer Letter Status' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Offer Letter Status" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "Ongoing Recruitment Candidates" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-offer-status"></div></div>
+                    </div>
+
+                    <!-- Hire Rate by Recruitment -->
+                    <div
+                        class="rd-chart-card"
+                        data-chart-id="hire_rate"
+                        data-chart-label="{% trans 'Shortlist Rate by Recruitment' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Shortlist Rate by Recruitment" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "Conversion efficiency" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-hire-rate"></div></div>
+                    </div>
+
+                    <!-- Vacancy vs Hired -->
+                    <div
+                        class="rd-chart-card rd-chart-card"
+                        data-chart-id="vacancy_vs_hired"
+                        data-chart-label="{% trans 'Vacancy vs Shortlisted' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Vacancy vs Shortlisted" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "Positions filled per recruitment" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-vacancy-hired"></div></div>
+                    </div>
+
+                    <!-- Talent Pool -->
+                    <div
+                        class="rd-chart-card"
+                        data-chart-id="talent_pool"
+                        data-chart-label="{% trans 'Talent Pool' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Talent Pool" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "Active candidates per pool" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-talent-pool"></div></div>
+                    </div>
+
+                    <!-- Source Conversion Rate -->
+                    <div
+                        class="rd-chart-card rd-chart-card--wide"
+                        data-chart-id="source_conversion"
+                        data-chart-label="{% trans 'Source Conversion Rate' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Source Conversion Rate" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "How candidates heard about us · solid = hired, faded = not hired · click a bar to list them" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-source-conv"></div></div>
+                    </div>
+
+                    <!-- Joinings Per Month -->
+                    <div
+                        class="rd-chart-card rd-chart-card--wide"
+                        data-chart-id="joinings_monthly"
+                        data-chart-label="{% trans 'Joinings Per Month' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Joinings Per Month" %}</div>
+                                <div class="rd-chart-card__subtitle">{% trans "Shortlisted candidates by joining date" %}</div>
+                            </div>
+                            <div class="rd-period-picker">
+                                <input type="month" id="rd-join-from" title="{% trans 'From month' %}">
+                                <span class="rd-period-picker__sep">&rarr;</span>
+                                <input type="month" id="rd-join-to" title="{% trans 'To month' %}">
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-joinings"></div></div>
+                    </div>
+
+                    <!-- Rejected Candidates by Rejection Reason -->
+                    <div
+                        class="rd-chart-card rd-chart-card--wide"
+                        data-chart-id="rejection_reasons"
+                        data-chart-label="{% trans 'Rejected Candidates by Reason' %}"
+                    >
+                        <div class="rd-chart-card__header">
+                            <div>
+                                <div class="rd-chart-card__title">{% trans "Rejected Candidates by Reason" %}</div>
+                                <div class="rd-chart-card__subtitle" id="rejection-reasons-subtitle">{% trans "Rejected candidates per rejection reason · click a bar to list them" %}</div>
+                            </div>
+                        </div>
+                        <div class="rd-chart-card__body"><div id="chart-rejection-reasons"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right sidebar -->
+            <div class="rd-sidebar">
+                <div class="rd-info-panel">
+                    <div class="rd-info-panel__header">
+                        <div>
+                            <div class="rd-info-panel__title">{% trans "Interviews" %} <span class="rd-badge rd-badge--primary" id="rd-interviews-count">0</span></div>
+                            <div class="rd-info-panel__subtitle">{% trans "Scheduled this period" %}</div>
+                        </div>
+                        <a href="{% url 'interview-view' %}" class="rd-panel__link">{% trans "View all" %}</a>
+                    </div>
+                    <div class="rd-info-panel__body" id="rd-interviews">
+                        <div class="rd-info-panel__empty">{% trans "Loading..." %}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customize Panel -->
+    <div class="rd-customize-overlay" id="rd-customize-overlay"></div>
+    <div class="rd-customize-panel" id="rd-customize-panel">
+        <div class="rd-customize-panel__header">
+            <h3>{% trans "Customize Dashboard" %}</h3>
+            <button class="rd-customize-panel__close" id="rd-close-customize">&times;</button>
+        </div>
+        <div class="rd-customize-panel__body" id="rd-customize-list"></div>
+        <div class="rd-customize-panel__footer">
+            <button class="rd-cust-btn rd-cust-btn--ghost" id="rd-reset-customize">{% trans "Reset" %}</button>
+            <button class="rd-cust-btn rd-cust-btn--primary" id="rd-save-customize">{% trans "Save" %}</button>
+        </div>
+    </div>
+
+    {% include "components/pie_legend.html" %}
+<script>
+        (function() {
+            const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+            const textColor = isDark ? '#e2e8f0' : '#334155';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+            const COLORS = ['#E54F38','#22c55e','#f59e0b','#ef4444','#3b82f6','#a855f7','#06b6d4','#ec4899','#14b8a6','#f97316'];
+
+            const emptyHtml = (msg) => `<div class="rd-empty"><img src="/static/images/ui/no_records.svg" alt="">${msg}</div>`;
+
+            document.getElementById('rd-date').textContent = new Date().toLocaleDateString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+
+            function fetchP(url) { return fetch(url); }
+
+            // ── Chart Customize ──
+            const CUST_KEY = 'rd_chart_prefs';
+            function getDefaultOrder() { return Array.from(document.querySelectorAll('[data-chart-id]')).map(c => ({ id: c.dataset.chartId, visible: true })); }
+            function loadCustPrefs() { try { const r = localStorage.getItem(CUST_KEY); return r ? JSON.parse(r) : null; } catch { return null; } }
+            function saveCustPrefs(p) { localStorage.setItem(CUST_KEY, JSON.stringify(p)); }
+            function applyCustPrefs(p) {
+                if (!p) return;
+                const container = document.querySelector('.rd-chart-grid');
+                const cards = {}; container.querySelectorAll('[data-chart-id]').forEach(c => { cards[c.dataset.chartId] = c; });
+                p.forEach(pr => { const card = cards[pr.id]; if (card) { container.appendChild(card); if (pr.visible === false) card.style.display = 'none'; else card.style.display = ''; } });
+                Object.keys(cards).forEach(id => { if (!p.find(pr => pr.id === id)) { container.appendChild(cards[id]); cards[id].style.display = ''; } });
+            }
+            applyCustPrefs(loadCustPrefs());
+
+            const custOverlay = document.getElementById('rd-customize-overlay');
+            const custPanel = document.getElementById('rd-customize-panel');
+            const custList = document.getElementById('rd-customize-list');
+
+            function openCust() {
+                const prefs = loadCustPrefs() || getDefaultOrder();
+                const allCards = {}; document.querySelectorAll('[data-chart-id]').forEach(c => { allCards[c.dataset.chartId] = { id: c.dataset.chartId, label: c.dataset.chartLabel }; });
+                const ordered = []; prefs.forEach(p => { if (allCards[p.id]) ordered.push({ ...allCards[p.id], visible: p.visible !== false }); });
+                Object.keys(allCards).forEach(id => { if (!ordered.find(o => o.id === id)) ordered.push({ ...allCards[id], visible: true }); });
+                let html = ''; ordered.forEach((item, idx) => {
+                    html += `<div class="rd-cust-item" draggable="true" data-cust-id="${item.id}"><span class="rd-cust-item__handle">&#x2630;</span><div class="rd-cust-item__label">${item.label}</div><button class="rd-cust-item__toggle ${item.visible ? 'rd-cust-item__toggle--on' : ''}" data-cust-toggle="${item.id}"></button></div>`;
+                });
+                custList.innerHTML = html;
+                initCustDrag();
+                custOverlay.classList.add('rd-customize-overlay--open'); custPanel.classList.add('rd-customize-panel--open');
+            }
+            function closeCust() { custOverlay.classList.remove('rd-customize-overlay--open'); custPanel.classList.remove('rd-customize-panel--open'); }
+
+            function initCustDrag() {
+                let dragEl = null;
+                custList.querySelectorAll('.rd-cust-item').forEach(item => {
+                    item.addEventListener('dragstart', e => { dragEl = item; item.classList.add('rd-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+                    item.addEventListener('dragend', () => { if (dragEl) dragEl.classList.remove('rd-dragging'); custList.querySelectorAll('.rd-cust-item').forEach(i => i.classList.remove('rd-drag-over')); dragEl = null; });
+                    item.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (item !== dragEl) item.classList.add('rd-drag-over'); });
+                    item.addEventListener('dragleave', () => item.classList.remove('rd-drag-over'));
+                    item.addEventListener('drop', e => { e.preventDefault(); item.classList.remove('rd-drag-over'); if (dragEl && item !== dragEl) { const items = Array.from(custList.querySelectorAll('.rd-cust-item')); if (items.indexOf(dragEl) < items.indexOf(item)) item.parentNode.insertBefore(dragEl, item.nextSibling); else item.parentNode.insertBefore(dragEl, item); } });
+                });
+                custList.querySelectorAll('.rd-cust-item__toggle').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); btn.classList.toggle('rd-cust-item__toggle--on'); }));
+            }
+
+            function getCustState() { return Array.from(custList.querySelectorAll('.rd-cust-item')).map(item => ({ id: item.dataset.custId, visible: item.querySelector('.rd-cust-item__toggle').classList.contains('rd-cust-item__toggle--on') })); }
+
+            document.getElementById('rd-open-customize').addEventListener('click', openCust);
+            document.getElementById('rd-close-customize').addEventListener('click', closeCust);
+            custOverlay.addEventListener('click', closeCust);
+            document.getElementById('rd-save-customize').addEventListener('click', () => { const p = getCustState(); saveCustPrefs(p); applyCustPrefs(p); closeCust(); });
+            document.getElementById('rd-reset-customize').addEventListener('click', () => { localStorage.removeItem(CUST_KEY); location.reload(); });
+
+            // ── Chart instance registry ──
+            const chartInstances = {};
+            function renderChart(key, el, options) {
+                if (!el) return null;
+                if (chartInstances[key]) {
+                    chartInstances[key].destroy();
+                    chartInstances[key] = null;
+                }
+                el.innerHTML = '';
+                const chart = new ApexCharts(el, options);
+                chartInstances[key] = chart;
+                chart.render();
+                return chart;
+            }
+
+            // ── Auto-refresh ──
+            const REFRESH_INTERVAL = 300000; // 5 minutes
+            const REFRESH_KEY = 'rd_auto_refresh';
+            let refreshTimer = null;
+            let lastRefresh = Date.now();
+            const refreshDot = document.getElementById('rd-refresh-dot');
+            const refreshText = document.getElementById('rd-refresh-text');
+            const refreshToggle = document.getElementById('rd-refresh-toggle');
+            let autoRefreshOn = localStorage.getItem(REFRESH_KEY) !== 'off';
+
+            function updateRefreshText() {
+                const mins = Math.floor((Date.now() - lastRefresh) / 60000);
+                refreshText.textContent = mins < 1 ? '{% trans "Just now"|escapejs %}' : mins + '{% trans "m ago"|escapejs %}';
+            }
+            registerAutoRefresh(setInterval(updateRefreshText, 30000));
+
+            function startAutoRefresh() {
+                autoRefreshOn = true;
+                localStorage.setItem(REFRESH_KEY, 'on');
+                refreshDot.classList.add('rd-refresh__dot--pulse');
+                refreshToggle.textContent = '⟳';
+                refreshToggle.title = '{% trans "Auto-refresh ON (5 min)"|escapejs %}';
+                const refreshTick = autoRefreshWhenVisible(() => {
+                    lastRefresh = Date.now();
+                    updateRefreshText();
+                    refreshAllData();
+                });
+                refreshTimer = setInterval(refreshTick, REFRESH_INTERVAL);
+                registerAutoRefresh(refreshTimer);
+            }
+            function stopAutoRefresh() {
+                autoRefreshOn = false;
+                localStorage.setItem(REFRESH_KEY, 'off');
+                refreshDot.classList.remove('rd-refresh__dot--pulse');
+                refreshToggle.textContent = '⏸';
+                refreshToggle.title = '{% trans "Auto-refresh OFF"|escapejs %}';
+                if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+            }
+            refreshToggle.addEventListener('click', () => { if (autoRefreshOn) stopAutoRefresh(); else startAutoRefresh(); });
+            if (autoRefreshOn) startAutoRefresh(); else stopAutoRefresh();
+
+            // ─── KPI CARDS ───
+            function loadKpiCards() {
+                fetchP("{% url 'recruitment-dashboard-kpi' %}")
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('rd-kpi-grid').innerHTML = `
+                <a href="{% url 'recruitment-view' %}" class="rd-kpi-card">
+                    <div class="rd-kpi-card__icon rd-kpi-card__icon--amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+                    <div class="rd-kpi-card__label">{% trans "Total Vacancies"|escapejs %}</div>
+                    <div class="rd-kpi-card__value">${data.total_vacancy}</div>
+                    <div class="rd-kpi-card__sub"><span class="rd-badge rd-badge--blue">{% trans "Open Positions"|escapejs %}</span></div>
+                </a>
+                <a href="{% url 'recruitment-view' %}" class="rd-kpi-card">
+                    <div class="rd-kpi-card__icon rd-kpi-card__icon--red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
+                    <div class="rd-kpi-card__label">{% trans "Ongoing"|escapejs %}</div>
+                    <div class="rd-kpi-card__value">${data.ongoing_recruitments}</div>
+                    <div class="rd-kpi-card__sub"><span class="rd-badge rd-badge--amber">{% trans "Active Recruitments"|escapejs %}</span></div>
+                </a>
+                <a href="{% url 'candidate-view' %}?hired=true&created_at_from=${data.period_from_date}&created_at_till=${data.period_to_date}&filter_applied=1" class="rd-kpi-card">
+                    <div class="rd-kpi-card__icon rd-kpi-card__icon--green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg></div>
+                    <div class="rd-kpi-card__label">{% trans "Shortlisted"|escapejs %} <span class="rd-kpi-card__period">· {% trans "This month"|escapejs %}</span></div>
+                    <div class="rd-kpi-card__value">${data.total_hired}</div>
+                    <div class="rd-kpi-card__sub"><span class="rd-badge rd-badge--green">{% trans "Of"|escapejs %} ${data.total_candidates} {% trans "Candidates"|escapejs %}</span></div>
+                </a>
+                <div class="rd-kpi-card rd-kpi-card--static" title="{% trans "Conversion Rate"|escapejs %} = {% trans "Shortlisted"|escapejs %} (${data.total_hired}) / {% trans "Total Candidates"|escapejs %} (${data.total_candidates}) × 100 = ${data.conversion_rate}%">
+                    <div class="rd-kpi-card__icon rd-kpi-card__icon--blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+                    <div class="rd-kpi-card__label">{% trans "Conversion Rate"|escapejs %} <span class="rd-kpi-card__period">· {% trans "This month"|escapejs %}</span></div>
+                    <div class="rd-kpi-card__value">${data.conversion_rate}%</div>
+                    <div class="rd-kpi-card__sub"><span class="rd-badge rd-badge--purple">{% trans "Shortlisted / Total"|escapejs %}</span></div>
+                </div>
+                <div class="rd-kpi-card rd-kpi-card--static" title="{% trans "Acceptance Rate"|escapejs %} = {% trans "Accepted Offers"|escapejs %} (${data.accepted_count}) / {% trans "Shortlisted"|escapejs %} (${data.total_hired}) × 100 = ${data.acceptance_rate}%">
+                    <div class="rd-kpi-card__icon rd-kpi-card__icon--purple"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 18 2 2 4-4"/></svg></div>
+                    <div class="rd-kpi-card__label">{% trans "Acceptance Rate"|escapejs %} <span class="rd-kpi-card__period">· {% trans "This month"|escapejs %}</span></div>
+                    <div class="rd-kpi-card__value">${data.acceptance_rate}%</div>
+                    <div class="rd-kpi-card__sub"><span class="rd-badge rd-badge--green">{% trans "Offer Accepted"|escapejs %}</span></div>
+                </div>`;
+                });
+            }
+            loadKpiCards();
+
+            // ─── STAGE CONVERSION FUNNEL ───
+            const stageColors = { initial: '#94a3b8', applied: '#a855f7', test: '#3b82f6', interview: '#f59e0b', hired: '#22c55e', cancelled: '#ef4444' };
+            const stageHidden = new Set(['cancelled']);  // Applied is shown from the first load; Cancelled starts off
+            const stageLegend = document.getElementById('rd-stage-legend');
+            let stageData = [];
+            const stageLabel = c => c.type === 'hired' ? '{% trans "Shortlisted"|escapejs %}' : c.stage;
+            function drawStageChart() {
+                stageLegend.innerHTML = stageData.map(c => `<button type="button" class="rd-stage-chip ${stageHidden.has(c.type) ? 'rd-stage-chip--off' : ''}" data-stage-type="${c.type}"><span class="rd-stage-chip__dot" style="background:${stageColors[c.type] || '#E54F38'}"></span>${stageLabel(c)}</button>`).join('');
+                const el = document.querySelector("#chart-conversion-funnel");
+                const visible = stageData.filter(c => !stageHidden.has(c.type));
+                if (!visible.length) {
+                    if (chartInstances['stage-type']) { chartInstances['stage-type'].destroy(); chartInstances['stage-type'] = null; }
+                    el.innerHTML = emptyHtml('{% trans "No stage selected"|escapejs %}');
+                    return;
+                }
+                renderChart('stage-type', el, {
+                    series: [{ name: '{% trans "Candidates"|escapejs %}', data: visible.map(c => c.count) }],
+                    chart: { type: 'bar', height: 300, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                        events: { dataPointSelection: (e, ctx, config) => {
+                            window.location.href = "{% url 'candidate-view' %}?stage_id__stage_type=" + encodeURIComponent(visible[config.dataPointIndex].type);
+                        }}
+                    },
+                    colors: visible.map(c => stageColors[c.type] || '#E54F38'),
+                    plotOptions: { bar: { borderRadius: 8, columnWidth: '45%', distributed: true } },
+                    xaxis: { categories: visible.map(stageLabel), labels: { style: { colors: textColor, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+                    yaxis: { labels: { style: { colors: textColor }, formatter: v => Math.round(v) }, forceNiceScale: true },
+                    grid: { borderColor: gridColor, strokeDashArray: 4 },
+                    dataLabels: { enabled: true, style: { fontSize: '12px', colors: ['#fff'] } },
+                    legend: { show: false },
+                    tooltip: { theme: isDark ? 'dark' : 'light', custom: ({ dataPointIndex }) => {
+                        const c = visible[dataPointIndex];
+                        const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+                        const entries = Object.entries(c.by_position || {}).sort((a, b) => b[1] - a[1]);
+                        const shown = entries.slice(0, 6);
+                        const rest = entries.slice(6).reduce((sum, e) => sum + e[1], 0);
+                        if (rest) shown.push(['{% trans "Others"|escapejs %}', rest]);
+                        const rows = shown.map(([name, n], i) => `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${COLORS[i % COLORS.length]};flex-shrink:0;"></span><span style="flex:1;">${esc(name)}</span><span>${n}</span></div>`).join('');
+                        return `<div style="padding:10px 12px;min-width:220px;font-size:12px;"><div style="font-weight:700;font-size:13px;margin-bottom:6px;">${esc(stageLabel(c))}</div><div style="display:flex;justify-content:space-between;"><span>{% trans "Total candidates"|escapejs %}</span><strong>${c.count}</strong></div>${rows}</div>`;
+                    } },
+                });
+            }
+            stageLegend.addEventListener('click', e => {
+                const chip = e.target.closest('[data-stage-type]');
+                if (!chip) return;
+                const type = chip.dataset.stageType;
+                if (stageHidden.has(type)) stageHidden.delete(type); else stageHidden.add(type);
+                drawStageChart();
+            });
+            function loadConversionFunnel() {
+                fetchP("{% url 'recruitment-dashboard-conversion' %}")
+                .then(r => r.json())
+                .then(data => {
+                    stageData = data.conversions || [];
+                    if (!stageData.length) { document.querySelector("#chart-conversion-funnel").innerHTML = emptyHtml('{% trans "No data"|escapejs %}'); return; }
+                    requestAnimationFrame(() => requestAnimationFrame(drawStageChart));
+                });
+            }
+            loadConversionFunnel();
+
+            {% comment %}
+            /* ===== legacy =====
+            // ─── SOURCE OF HIRE ───
+            function loadSourceOfHire() {
+                fetchP("{% url 'recruitment-dashboard-source' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const hasRealSource = data.sources.some(s => s.key !== 'not_set');
+                    if (!data.sources.length || !hasRealSource) { PieLegend.clearFor(document.querySelector("#chart-source-hire")); document.querySelector("#chart-source-hire").innerHTML = emptyHtml('{% trans "No source data available yet"|escapejs %}'); return; }
+                    const sourceColors = { 'Application Form': '#3b82f6', 'Inside Software': '#E54F38', 'Referral': '#22c55e', 'Other': '#94a3b8' };
+                    renderChart('source-hire', document.querySelector("#chart-source-hire"), PieLegend.options(document.querySelector("#chart-source-hire"), () => chartInstances['source-hire'], 'sources', {
+                        series: data.sources.map(s => s.count),
+                        chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const src = data.sources[config.dataPointIndex];
+                                if (src.key === 'referral') {
+                                    window.location.href = "{% url 'candidate-view' %}?referral=true";
+                                } else if (src.key && src.key !== 'not_set') {
+                                    window.location.href = "{% url 'candidate-view' %}?source=" + src.key;
+                                } else {
+                                    window.location.href = "{% url 'candidate-view' %}";
+                                }
+                            }}
+                        },
+                        labels: data.sources.map(s => s.source),
+                        colors: data.sources.map(s => sourceColors[s.source] || COLORS[data.sources.indexOf(s) % COLORS.length]),
+                        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Total"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a,b)=>a+b,0) } } } } },
+                        stroke: { width: 2, colors: [isDark ? '#242424' : '#ffffff'] },
+                        dataLabels: { enabled: false },
+                        legend: { position: 'bottom', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                        tooltip: { theme: isDark ? 'dark' : 'light' },
+                    }));
+                });
+            }
+            loadSourceOfHire();
+
+            // ─── OPEN POSITIONS BY DEPARTMENT ───
+            function loadOpenPositionsByDept() {
+                fetchP("{% url 'recruitment-dashboard-open-dept' %}")
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.departments.length) { document.querySelector("#chart-open-dept").innerHTML = emptyHtml('{% trans "No open positions"|escapejs %}'); return; }
+                    renderChart('open-dept', document.querySelector("#chart-open-dept"), {
+                        series: [
+                            { name: '{% trans "Filled"|escapejs %}', data: data.departments.map(d => d.filled) },
+                            { name: '{% trans "Open"|escapejs %}', data: data.departments.map(d => d.open) },
+                        ],
+                        chart: { type: 'bar', height: 300, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit', stacked: true },
+                        colors: ['#22c55e', '#f59e0b'],
+                        plotOptions: { bar: { borderRadius: 4, horizontal: true, barHeight: '55%' } },
+                        xaxis: { categories: data.departments.map(d => d.department), labels: { style: { colors: textColor } } },
+                        yaxis: { labels: { style: { colors: textColor, fontSize: '11px' } } },
+                        grid: { borderColor: gridColor },
+                        dataLabels: { enabled: true, style: { fontSize: '11px' } },
+                        legend: { position: 'top', horizontalAlign: 'right', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                        tooltip: { theme: isDark ? 'dark' : 'light' },
+                    });
+                });
+            }
+            loadOpenPositionsByDept();
+            */
+            {% endcomment %}
+
+            // ─── SOURCE CONVERSION ───
+            // One column per candidate source ("How did you hear about us?" on the
+            // application form), in that source's colour: solid for hired, faded for the
+            // rest. The sources are chips under the chart, as on the main dashboard: tick
+            // one off to take its column out.
+            let sourceConvData = [];
+            const sourceColor = (key) => PieLegend.color(Math.max(0, sourceConvData.findIndex(x => x.key === key)), COLORS);
+            const fade = (hex, a) => {
+                const n = parseInt(hex.slice(1), 16);
+                return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+            };
+            function drawSourceConversion() {
+                const el = document.querySelector("#chart-source-conv");
+                const picked = new Set(sourceLegend.selectedNames());
+                const shown = sourceConvData.filter(s => picked.has(s.source));
+                const peak = Math.max(1, ...shown.map(s => s.total));
+                // Names go flat under the columns when each column has room for its longest
+                // word, otherwise they tilt so they never run into each other.
+                const slot = Math.max(200, (el.clientWidth || 800) - 70) / Math.max(shown.length, 1);
+                const longestWord = Math.max(...shown.map(s => Math.max(...s.source.split(' ').map(w => w.length))));
+                const tilt = slot < longestWord * 7 + 10;
+                renderChart('source-conv', el, {
+                    series: [
+                        { name: '{% trans "Hired"|escapejs %}', data: shown.map(s => s.hired) },
+                        { name: '{% trans "Not hired"|escapejs %}', data: shown.map(s => s.total - s.hired) },
+                    ],
+                    chart: { type: 'bar', height: tilt ? 340 : 300, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit', stacked: true,
+                        events: { dataPointSelection: (e, ctx, config) => {
+                            const s = shown[config.dataPointIndex];
+                            // "Not Specified" has no value to filter on.
+                            if (!s || s.key === 'not_set') return;
+                            window.location.href = "{% url 'candidate-view' %}?referral_source=" + encodeURIComponent(s.key) + (config.seriesIndex === 0 ? "&hired=true" : "");
+                        }}
+                    },
+                    // Per column: the source's colour, solid when hired and faded for the rest.
+                    colors: [
+                        ({ dataPointIndex }) => sourceColor(shown[dataPointIndex].key),
+                        ({ dataPointIndex }) => fade(sourceColor(shown[dataPointIndex].key), 0.28),
+                    ],
+                    plotOptions: { bar: { borderRadius: 4, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last', columnWidth: shown.length <= 3 ? '30%' : '45%' } },
+                    xaxis: { categories: shown.map(s => tilt ? s.source : s.source.split(' ')),
+                        labels: { rotate: tilt ? -45 : 0, rotateAlways: tilt, trim: false, hideOverlappingLabels: false, maxHeight: tilt ? 110 : 48, style: { colors: textColor, fontSize: '11px' } },
+                        axisBorder: { show: false }, axisTicks: { show: false } },
+                    // Whole candidates only: one tick per integer while the counts are small.
+                    yaxis: { min: 0, ...(peak <= 5 ? { max: peak, tickAmount: peak } : { forceNiceScale: true }),
+                        labels: { style: { colors: textColor }, formatter: v => Math.round(v) } },
+                    grid: { borderColor: gridColor, strokeDashArray: 4 },
+                    dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#fff', textColor] }, background: { enabled: false } },
+                    legend: { show: false },
+                    tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: (v, { seriesIndex: si, dataPointIndex: di }) => si === 0 ? `${v} {% trans "hired"|escapejs %} (${shown[di].rate}%)` : `${v} {% trans "not hired"|escapejs %}` } },
+                    states: { hover: { filter: { type: 'none' } } },
+                });
+            }
+            const sourceLegend = PieLegend.forChart(
+                document.querySelector("#chart-source-conv"),
+                () => chartInstances['source-conv'],
+                '{% trans "sources"|escapejs %}',
+                { topN: 12, onChange: drawSourceConversion },
+            );
+            function loadSourceConversion() {
+                const el = document.querySelector("#chart-source-conv");
+                fetchP("{% url 'recruitment-dashboard-source-conv' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const sources = data.sources || [];
+                    const hasRealSource = sources.some(s => s.key !== 'not_set');
+                    if (!sources.length || !hasRealSource) {
+                        if (chartInstances['source-conv']) { chartInstances['source-conv'].destroy(); chartInstances['source-conv'] = null; }
+                        sourceLegend.clear();
+                        el.innerHTML = emptyHtml('{% trans "No source data available yet"|escapejs %}');
+                        return;
+                    }
+                    sourceConvData = sources;
+                    sourceLegend.set(sources.map(s => ({ name: s.source, value: s.rate + '%', color: sourceColor(s.key) })));
+                    drawSourceConversion();
+                })
+                .catch(() => { sourceLegend.clear(); el.innerHTML = emptyHtml('{% trans "Unable to load"|escapejs %}'); });
+            }
+            loadSourceConversion();
+
+            // ─── INTERVIEWS IN PERIOD ───
+            const candidateDetailUrl = "{% url 'candidate-view-individual' 0 %}";
+            // Opens the candidate page straight on its "Scheduled Interviews" tab.
+            const candidateInterviewsTab = "?open_tab=Scheduled%20Interviews";
+            const interviewListUrl = "{% url 'interview-view' %}";
+            function loadInterviews() {
+                fetchP("{% url 'recruitment-dashboard-interviews' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('rd-interviews');
+                    document.getElementById('rd-interviews-count').textContent = data.interviews.length;
+                    if (!data.interviews.length) { el.innerHTML = '<div class="rd-info-panel__empty">{% trans "No interviews scheduled"|escapejs %}</div>'; return; }
+                    el.innerHTML = data.interviews.map(iv => `
+                <a class="rd-interview-item" title="{% trans 'Open candidate'|escapejs %}" href="${iv.candidate_id ? candidateDetailUrl.replace('/0/', '/' + iv.candidate_id + '/') + candidateInterviewsTab : interviewListUrl}">
+                    <div class="rd-interview-item__info">
+                        <div class="rd-interview-item__name">${iv.candidate}</div>
+                        <div class="rd-interview-item__stage">${iv.stage}</div>
+                    </div>
+                    <div class="rd-interview-item__when">${iv.date}${iv.time ? ' · ' + iv.time : ''}</div>
+                </a>`).join('');
+                }).catch(() => { document.getElementById('rd-interviews').innerHTML = '<div class="rd-info-panel__empty">{% trans "No interviews scheduled"|escapejs %}</div>'; });
+            }
+            loadInterviews();
+
+            {% comment %}
+            /* ===== legacy =====
+            // ─── CANDIDATES BY STAGE ───
+            function loadStageSummary() {
+                fetchP("{% url 'recruitment-dashboard-stage-summary' %}")
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.stages.length) { document.querySelector("#chart-stage-summary").innerHTML = emptyHtml('{% trans "No data"|escapejs %}'); return; }
+                    const stageColors = { initial: '#94a3b8', test: '#3b82f6', interview: '#f59e0b', hired: '#22c55e', cancelled: '#ef4444' };
+                    renderChart('stage-summary', document.querySelector("#chart-stage-summary"), {
+                        series: [{ name: '{% trans "Candidates"|escapejs %}', data: data.stages.map(s => s.count) }],
+                        chart: { type: 'bar', height: 300, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const stage = data.stages[config.dataPointIndex];
+                                window.location.href = "{% url 'candidate-view' %}?stage_id__stage_type=" + stage.type;
+                            }}
+                        },
+                        colors: data.stages.map(s => stageColors[s.type] || '#E54F38'),
+                        plotOptions: { bar: { borderRadius: 8, columnWidth: '55%', distributed: true } },
+                        xaxis: { categories: data.stages.map(s => s.label), labels: { style: { colors: textColor, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+                        yaxis: { labels: { style: { colors: textColor } } },
+                        grid: { borderColor: gridColor, strokeDashArray: 4 },
+                        dataLabels: { enabled: true, style: { fontSize: '12px', colors: ['#fff'] } },
+                        legend: { show: false },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: v => v + ' candidate(s)' } },
+                    });
+                });
+            }
+            loadStageSummary();
+            */
+            {% endcomment %}
+
+            // ─── OFFER LETTER STATUS ───
+            function loadOfferStatus() {
+                fetchP("{% url 'recruitment-dashboard-offer-status' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const total = data.data.reduce((a, b) => a + b, 0);
+                    if (!total) { PieLegend.clearFor(document.querySelector("#chart-offer-status")); document.querySelector("#chart-offer-status").innerHTML = emptyHtml('{% trans "No candidates"|escapejs %}'); return; }
+                    const offerColors = ['#94a3b8', '#f59e0b', '#22c55e', '#ef4444', '#E54F38'];
+                    renderChart('offer-status', document.querySelector("#chart-offer-status"), PieLegend.options(document.querySelector("#chart-offer-status"), () => chartInstances['offer-status'], 'statuses', {
+                        series: data.data,
+                        chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const status = data.statuses[config.dataPointIndex];
+                                window.location.href = "{% url 'candidate-view' %}?offer_letter_status=" + status;
+                            }}
+                        },
+                        labels: data.labels,
+                        colors: offerColors,
+                        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Total"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a,b)=>a+b,0) } } } } },
+                        stroke: { width: 2, colors: [isDark ? '#242424' : '#ffffff'] },
+                        dataLabels: { enabled: false },
+                        legend: { position: 'bottom', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                        tooltip: { theme: isDark ? 'dark' : 'light' },
+                    }));
+                });
+            }
+            loadOfferStatus();
+
+            {% comment %}
+            /* ===== legacy =====
+            // ─── HIRING PIPELINE TABLE ───
+            function loadPipelineTable() {
+                fetchP("{% url 'recruitment-dashboard-pipeline' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('rd-pipeline-table');
+                    if (!data.pipeline.length) { el.innerHTML = emptyHtml('{% trans "No active recruitments"|escapejs %}'); return; }
+                    const types = Object.entries(data.stage_types);
+                    let html = '<table class="rd-pipeline-table"><thead><tr><th>{% trans "Recruitment"|escapejs %}</th>';
+                    types.forEach(([k, v]) => { html += `<th style="text-align:center">${v}</th>`; });
+                    html += '<th style="text-align:center">{% trans "Total"|escapejs %}</th></tr></thead><tbody>';
+                    data.pipeline.forEach(p => {
+                        html += `<tr><td><a href="{% url 'candidate-view' %}?recruitment=${encodeURIComponent(p.recruitment)}" style="color:var(--rd-indigo);text-decoration:none;font-weight:500;">${p.recruitment}</a></td>`;
+                        types.forEach(([k]) => {
+                            const count = p.stages[k] || 0;
+                            html += `<td style="text-align:center"><span class="rd-pipeline-cell rd-pipeline-cell--${k}">${count}</span></td>`;
+                        });
+                        html += `<td style="text-align:center;font-weight:700;">${p.total}</td></tr>`;
+                    });
+                    html += '</tbody></table>';
+                    el.innerHTML = html;
+                });
+            }
+            loadPipelineTable();
+            */
+            {% endcomment %}
+
+            // ─── VACANCY VS HIRED ───
+            // The recruitments are the chips under the chart (same chip legend as the donuts):
+            // click one to take its column out of the chart, the "+N" chip lists the rest. The
+            // x axis is just a plain line, the names are not written under the columns.
+            let vacancyRows = [];
+            const vacancyEl = document.querySelector("#chart-vacancy-hired");
+            const vacancyLegend = PieLegend.forChart(vacancyEl, () => chartInstances['vacancy-hired'], '{% trans "recruitments"|escapejs %}', { onChange: () => drawVacancyHired() });
+            function drawVacancyHired() {
+                const picked = new Set(vacancyLegend.selectedNames());
+                const rows = vacancyRows.filter(r => picked.has(r.label));
+                renderChart('vacancy-hired', vacancyEl, {
+                    series: [
+                        { name: '{% trans "Shortlisted"|escapejs %}', data: rows.map(r => r.hired) },
+                        { name: '{% trans "Remaining"|escapejs %}', data: rows.map(r => Math.max(r.vacancy - r.hired, 0)) },
+                    ],
+                    chart: { type: 'bar', height: 300, stacked: true, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                        events: { dataPointSelection: (e, ctx, config) => {
+                            const rec = rows[config.dataPointIndex]?.recruitment || '';
+                            window.location.href = "{% url 'candidate-view' %}?recruitment=" + encodeURIComponent(rec) + "&hired=true";
+                        }}
+                    },
+                    colors: ['#22c55e', '#f59e0b'],
+                    plotOptions: { bar: { borderRadius: 4, columnWidth: '45%' } },
+                    xaxis: { categories: rows.map(r => r.label), labels: { show: false }, axisBorder: { show: true, color: gridColor }, axisTicks: { show: false }, tooltip: { enabled: false } },
+                    yaxis: { labels: { style: { colors: textColor }, formatter: v => Math.round(v) }, forceNiceScale: true },
+                    grid: { borderColor: gridColor, strokeDashArray: 4 },
+                    dataLabels: { enabled: true, style: { fontSize: '11px', colors: ['#fff'] }, formatter: v => v || '' },
+                    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                    tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: (v, { seriesIndex: si, dataPointIndex: i }) => {
+                        const r = rows[i];
+                        return si === 0 ? `${v} {% trans "shortlisted of"|escapejs %} ${r.vacancy} (${r.fill_rate}%)` : `${v} {% trans "remaining"|escapejs %} (${r.applied} {% trans "applied"|escapejs %})`;
+                    } } },
+                });
+            }
+            function loadVacancyVsHired() {
+                fetchP("{% url 'recruitment-dashboard-vacancy-hired' %}")
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.recruitments || !data.recruitments.length) {
+                        if (chartInstances['vacancy-hired']) { chartInstances['vacancy-hired'].destroy(); chartInstances['vacancy-hired'] = null; }
+                        PieLegend.clearFor(vacancyEl);
+                        vacancyEl.innerHTML = emptyHtml('{% trans "No ongoing recruitments"|escapejs %}');
+                        return;
+                    }
+                    // Chip names must be unique: two recruitments can share a title.
+                    const seen = {};
+                    vacancyRows = data.recruitments.map(r => {
+                        seen[r.recruitment] = (seen[r.recruitment] || 0) + 1;
+                        return { ...r, label: seen[r.recruitment] > 1 ? `${r.recruitment} (${seen[r.recruitment]})` : r.recruitment };
+                    });
+                    vacancyLegend.set(vacancyRows.map((r, i) => ({ name: r.label, value: `${r.hired}/${r.vacancy}`, color: PieLegend.color(i, COLORS) })));
+                    drawVacancyHired();
+                });
+            }
+            loadVacancyVsHired();
+
+            // ─── TALENT POOL ───
+            function loadTalentPool() {
+                fetchP("{% url 'recruitment-dashboard-talent-pool' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.querySelector("#chart-talent-pool");
+                    if (!data.pools || !data.pools.length) {
+                        if (chartInstances['talent-pool']) { chartInstances['talent-pool'].destroy(); chartInstances['talent-pool'] = null; }
+                        PieLegend.clearFor(el);
+                        el.innerHTML = emptyHtml('{% trans "No talent pools yet"|escapejs %}');
+                        return;
+                    }
+                    renderChart('talent-pool', el, PieLegend.options(el, () => chartInstances['talent-pool'], 'pools', {
+                        series: data.pools.map(p => p.count),
+                        labels: data.pools.map(p => p.pool),
+                        chart: { type: 'pie', height: 300, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: () => { window.location.href = "{% url 'skill-zone-view' %}"; } }
+                        },
+                        colors: COLORS,
+                        stroke: { width: 2, colors: [isDark ? '#242424' : '#ffffff'] },
+                        dataLabels: { enabled: true, style: { fontSize: '12px', colors: ['#fff'] }, dropShadow: { enabled: false } },
+                        legend: { position: 'bottom', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: v => v + ' candidate(s)' } },
+                    }));
+                });
+            }
+            loadTalentPool();
+
+            // ─── SHORTLIST RATE BY RECRUITMENT ───
+            // Donut: one slice per recruitment, sized by its shortlisted candidates;
+            // the tooltip carries the rate (shortlisted / total candidates).
+            function loadHireRate() {
+                fetchP("{% url 'recruitment-dashboard-source-quality' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.querySelector("#chart-hire-rate");
+                    const total = data.sources.reduce((a, s) => a + s.hired, 0);
+                    if (!data.sources.length || !total) { PieLegend.clearFor(el); el.innerHTML = emptyHtml('{% trans "No shortlisted candidates yet"|escapejs %}'); return; }
+                    renderChart('hire-rate', el, PieLegend.options(el, () => chartInstances['hire-rate'], 'recruitments', {
+                        series: data.sources.map(s => s.hired),
+                        chart: { type: 'donut', height: 300, background: 'transparent', fontFamily: 'inherit' },
+                        labels: data.sources.map(s => s.recruitment),
+                        colors: COLORS,
+                        plotOptions: { pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: '{% trans "Shortlisted"|escapejs %}', color: textColor, fontSize: '13px', fontWeight: 600, formatter: w => w.globals.seriesTotals.reduce((a, b) => a + b, 0) } } } } },
+                        stroke: { width: 2, colors: [isDark ? '#242424' : '#ffffff'] },
+                        dataLabels: { enabled: false },
+                        legend: { position: 'bottom', labels: { colors: textColor }, fontSize: '11px', markers: { width: 8, height: 8, radius: 2 } },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: (v, { seriesIndex: i }) => {
+                            const s = data.sources[i];
+                            return s ? `${v} {% trans "shortlisted"|escapejs %} · ${s.rate}% (${s.hired}/${s.total})` : v;
+                        } } },
+                    }));
+                });
+            }
+            loadHireRate();
+
+            {% comment %}
+            /* ===== legacy =====
+            // ─── TIME TO HIRE ───
+            function loadTimeToHire() {
+                fetchP("{% url 'recruitment-dashboard-time-to-hire' %}")
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.data.length) { document.querySelector("#chart-time-to-hire").innerHTML = emptyHtml('{% trans "No hire date data available"|escapejs %}'); return; }
+                    renderChart('time-to-hire', document.querySelector("#chart-time-to-hire"), {
+                        series: [{ name: '{% trans "Avg Days"|escapejs %}', data: data.data.map(d => d.avg_days) }],
+                        chart: { type: 'bar', height: 300, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const rec = data.data[config.dataPointIndex]?.recruitment || '';
+                                window.location.href = "{% url 'candidate-view' %}?recruitment=" + encodeURIComponent(rec) + "&hired=true";
+                            }}
+                        },
+                        colors: ['#E54F38'],
+                        plotOptions: { bar: { borderRadius: 6, columnWidth: '50%' } },
+                        xaxis: { categories: data.data.map(d => d.recruitment), labels: { style: { colors: textColor, fontSize: '11px' }, rotate: -45 }, axisBorder: { show: false }, axisTicks: { show: false } },
+                        yaxis: { labels: { style: { colors: textColor }, formatter: v => v + 'd' } },
+                        grid: { borderColor: gridColor, strokeDashArray: 4 },
+                        dataLabels: { enabled: true, formatter: v => (v === null ? '{% trans "N/A"|escapejs %}' : v + ' {% trans "days"|escapejs %}'), style: { fontSize: '11px', colors: ['#fff'] } },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: (v, { dataPointIndex: i }) => v === null ? '{% trans "No joining date recorded"|escapejs %}' : `${v} days (${data.data[i].hired_count} hired)` } },
+                    });
+                });
+            }
+            loadTimeToHire();
+            */
+            {% endcomment %}
+
+            // ─── JOININGS PER MONTH (period-driven) ───
+            const joinFrom = document.getElementById('rd-join-from');
+            const joinTo = document.getElementById('rd-join-to');
+            const pad2 = n => String(n).padStart(2, '0');
+            (function initJoinRange() {
+                const t = new Date();
+                const start = new Date(t.getFullYear(), t.getMonth() - 5, 1);
+                joinFrom.value = `${start.getFullYear()}-${pad2(start.getMonth() + 1)}`;
+                joinTo.value = `${t.getFullYear()}-${pad2(t.getMonth() + 1)}`;
+            })();
+            function joiningsUrl() {
+                const [fy, fm] = joinFrom.value.split('-').map(Number);
+                const [ty, tm] = joinTo.value.split('-').map(Number);
+                const lastDay = new Date(ty, tm, 0).getDate();
+                return "{% url 'recruitment-dashboard-joinings' %}?from_date=" + fy + '-' + pad2(fm) + '-01&to_date=' + ty + '-' + pad2(tm) + '-' + pad2(lastDay);
+            }
+            [joinFrom, joinTo].forEach(i => i.addEventListener('change', () => { if (joinFrom.value && joinTo.value && joinFrom.value <= joinTo.value) loadJoinings(); }));
+            let joinRequest = 0;
+            function loadJoinings() {
+                if (!joinFrom.value || !joinTo.value || joinFrom.value > joinTo.value) return;
+                const requestId = ++joinRequest;
+                fetchP(joiningsUrl())
+                .then(r => r.json())
+                .then(data => {
+                    if (requestId !== joinRequest) return;
+                    if (!data.data || !data.data.length || !data.data.some(v => v > 0)) {
+                        if (chartInstances['joinings']) { chartInstances['joinings'].destroy(); chartInstances['joinings'] = null; }
+                        document.querySelector("#chart-joinings").innerHTML = emptyHtml('{% trans "No joinings in this period"|escapejs %}');
+                        return;
+                    }
+                    renderChart('joinings', document.querySelector("#chart-joinings"), {
+                        series: [{ name: '{% trans "Joined"|escapejs %}', data: data.data }],
+                        chart: { type: 'bar', height: 280, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const b = data.buckets[config.dataPointIndex];
+                                if (!b) return;
+                                const lastDay = new Date(b.year, b.month, 0).getDate();
+                                const pad = n => String(n).padStart(2, '0');
+                                const from = `${b.year}-${pad(b.month)}-01`;
+                                const till = `${b.year}-${pad(b.month)}-${lastDay}`;
+                                window.location.href = "{% url 'candidate-view' %}?joining_date_from=" + from + "&joining_date_till=" + till + "&hired=true";
+                            }}
+                        },
+                        colors: ['#f59e0b'],
+                        plotOptions: { bar: { borderRadius: 6, columnWidth: '50%' } },
+                        xaxis: { categories: data.labels, labels: { style: { colors: textColor, fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+                        yaxis: { labels: { style: { colors: textColor } } },
+                        grid: { borderColor: gridColor, strokeDashArray: 4 },
+                        dataLabels: { enabled: true, style: { fontSize: '11px', colors: ['#fff'] } },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: v => v + ' candidate(s)' } },
+                    });
+                });
+            }
+            loadJoinings();
+
+            // ─── REJECTED CANDIDATES BY REJECTION REASON ───
+            // One bar per reason. A candidate rejected for several reasons counts under each.
+            function loadRejectionReasons() {
+                const el = document.querySelector("#chart-rejection-reasons");
+                fetchP("{% url 'recruitment-dashboard-rejection-reasons' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const reasons = data.reasons || [];
+                    if (!reasons.length) {
+                        if (chartInstances['rejection-reasons']) { chartInstances['rejection-reasons'].destroy(); chartInstances['rejection-reasons'] = null; }
+                        el.innerHTML = emptyHtml('{% trans "No rejected candidates yet"|escapejs %}');
+                        return;
+                    }
+                    document.getElementById('rejection-reasons-subtitle').textContent =
+                        data.total + ' {% trans "rejected candidates"|escapejs %} · {% trans "click a bar to list them"|escapejs %}';
+                    // Few short reasons sit flat under their bars; many or long ones tilt so
+                    // they never run into each other.
+                    const tilt = reasons.length > 6 || reasons.some(r => r.reason.length > 16);
+                    const clip = (t) => (t.length > 26 ? t.slice(0, 25) + '\u2026' : t);
+                    const peak = Math.max(...reasons.map(r => r.count));
+                    renderChart('rejection-reasons', el, {
+                        series: [{ name: '{% trans "Rejected candidates"|escapejs %}', data: reasons.map(r => r.count) }],
+                        chart: { type: 'bar', height: tilt ? 340 : 290, toolbar: { show: false }, background: 'transparent', fontFamily: 'inherit',
+                            events: { dataPointSelection: (e, ctx, config) => {
+                                const r = reasons[config.dataPointIndex];
+                                // "No Reason" has no reason id to filter on.
+                                if (!r || r.id == null) return;
+                                window.location.href = "{% url 'candidate-view' %}?canceled=true&rejected_candidate__reject_reason_id=" + encodeURIComponent(r.id);
+                            }}
+                        },
+                        colors: ['#ef4444'],
+                        fill: { type: 'gradient', gradient: { type: 'vertical', shadeIntensity: 0.3, opacityFrom: 1, opacityTo: 0.8 } },
+                        plotOptions: { bar: { borderRadius: 6, borderRadiusApplication: 'end', columnWidth: reasons.length <= 3 ? '30%' : '50%' } },
+                        xaxis: { categories: reasons.map(r => r.reason),
+                            labels: { rotate: tilt ? -45 : 0, rotateAlways: tilt, trim: false, hideOverlappingLabels: false, maxHeight: 120,
+                                style: { colors: textColor, fontSize: '11px' }, formatter: v => clip(String(v)) },
+                            axisBorder: { show: false }, axisTicks: { show: false } },
+                        // Whole candidates only: one tick per integer while the counts are small.
+                        yaxis: { min: 0, ...(peak <= 5 ? { max: peak, tickAmount: peak } : { forceNiceScale: true }),
+                            labels: { style: { colors: textColor, fontSize: '11px' }, formatter: v => Math.round(v) } },
+                        grid: { borderColor: gridColor, strokeDashArray: 4 },
+                        dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: ['#fff'] }, background: { enabled: false } },
+                        legend: { show: false },
+                        tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: v => v + ' {% trans "candidate(s)"|escapejs %}' } },
+                    });
+                })
+                .catch(() => { el.innerHTML = emptyHtml('{% trans "Unable to load"|escapejs %}'); });
+            }
+            loadRejectionReasons();
+
+            {% comment %}
+            /* ===== legacy =====
+            // ─── ONGOING RECRUITMENTS & MANAGERS ───
+            function loadManagersTable() {
+                fetchP("{% url 'recruitment-dashboard-managers' %}")
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('rd-managers-table');
+                    if (!data.recruitments.length) { el.innerHTML = emptyHtml('{% trans "No ongoing recruitments"|escapejs %}'); return; }
+                    let html = '<table class="rd-pipeline-table"><thead><tr><th>{% trans "Recruitment"|escapejs %}</th><th style="text-align:center">{% trans "Vacancy"|escapejs %}</th><th style="text-align:center">{% trans "Candidates"|escapejs %}</th><th>{% trans "Managers"|escapejs %}</th></tr></thead><tbody>';
+                    data.recruitments.forEach(r => {
+                        const chips = r.managers.map(m => `<span class="rd-chip">${m}</span>`).join('');
+                        html += `<tr>
+                    <td><a href="{% url 'candidate-view' %}?recruitment=${encodeURIComponent(r.recruitment)}" style="color:var(--rd-indigo);text-decoration:none;font-weight:500;">${r.recruitment}</a></td>
+                    <td style="text-align:center;font-weight:600;">${r.vacancy}</td>
+                    <td style="text-align:center;font-weight:600;">${r.candidates}</td>
+                    <td>${chips || '<span style="opacity:0.4">—</span>'}</td>
+                </tr>`;
+                    });
+                    html += '</tbody></table>';
+                    el.innerHTML = html;
+                });
+            }
+            loadManagersTable();
+            */
+            {% endcomment %}
+
+            // ── Refresh all data ──
+            function refreshAllData() {
+                loadKpiCards();
+                loadConversionFunnel();
+                loadInterviews();
+                loadOfferStatus();
+                loadVacancyVsHired();
+                loadTalentPool();
+                loadHireRate();
+                loadJoinings();
+                loadRejectionReasons();
+                loadSourceConversion();
+            }
+
+        })();
+    </script>
+{% endblock %}

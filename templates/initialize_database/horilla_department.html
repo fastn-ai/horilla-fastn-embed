@@ -1,0 +1,8 @@
+{% load i18n static registration_tags %}
+<link rel="stylesheet" href="{% registration_css %}">
+{% include "initialize_database/_card_header.html" with step=3 %}
+<div class="rg rg-wz">
+    <h1 class="rg-wz__title">{% trans "Add Your Departments" %}</h1>
+    <p class="rg-wz__lead">{% trans "Departments group your people by team. Add the ones you have today; you can add more later in Configuration." %}</p>
+    {% include "initialize_database/horilla_department_form.html" %}
+</div>

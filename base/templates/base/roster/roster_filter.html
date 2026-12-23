@@ -1,0 +1,67 @@
+{% load i18n %}
+<div class="oh-dropdown__filter-body">
+  <!-- Outside any accordion (always visible, not collapsible) -- same
+       placement as every other modernized filter panel this session:
+       primary/most-used search, shouldn't be hidden behind a click.
+       Comma-separated multi-term search (RosterFilter.name_or_badge --
+       see horilla.filters.filter_name_or_badge_terms). -->
+  <div class="row">
+    <div class="col-sm-12 col-md-12 col-lg-12">
+      <div class="oh-input-group">
+        <label class="oh-label" for="{{form.name_or_badge.id_for_label}}">{% trans "Name or Badge ID" %}</label>
+        {{form.name_or_badge}}
+      </div>
+    </div>
+  </div>
+
+  <div class="oh-accordion{% if modern_filter %} oh-accordion--show{% endif %}">
+    <div class="oh-accordion-header">
+      <span class="oh-filter-section-icon"><ion-icon name="briefcase-outline"></ion-icon></span>
+      {% trans "Work Info" %}
+    </div>
+    <div class="oh-accordion-body">
+      <!-- Full width -- Employee/Department are now AJAX-searched Select2
+           comboboxes (see base/filters.py's RosterFilter.ajax_fields) and
+           need real room for their selected chips/placeholder text, same
+           reasoning as every other modernized panel. -->
+      <div class="row">
+        <div class="col-sm-12 col-md-12 col-lg-12">
+          <div class="oh-input-group">
+            <label class="oh-label" for="{{form.employee.id_for_label}}">{% trans "Employee" %}</label>
+            {{form.employee}}
+          </div>
+        </div>
+        <div class="col-sm-12 col-md-12 col-lg-12">
+          <div class="oh-input-group">
+            <label class="oh-label" for="{{form.department.id_for_label}}">{% trans "Department" %}</label>
+            {{form.department}}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="oh-accordion{% if modern_filter %} oh-accordion--show{% endif %}">
+    <div class="oh-accordion-header">
+      <span class="oh-filter-section-icon"><ion-icon name="calendar-outline"></ion-icon></span>
+      {% trans "Date Range" %}
+    </div>
+    <div class="oh-accordion-body">
+      <div class="row">
+        <div class="col-sm-12 col-md-12 col-lg-6">
+          <div class="oh-input-group">
+            <label class="oh-label" for="{{form.from_date.id_for_label}}">{% trans "From" %}</label>
+            {{form.from_date}}
+          </div>
+        </div>
+        <div class="col-sm-12 col-md-12 col-lg-6">
+          <div class="oh-input-group">
+            <label class="oh-label" for="{{form.to_date.id_for_label}}">{% trans "To" %}</label>
+            {{form.to_date}}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

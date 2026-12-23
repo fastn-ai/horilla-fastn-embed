@@ -1,0 +1,38 @@
+{% load i18n %}
+<style>
+    .prefix input {
+        margin-bottom: 0px;
+    }
+    .oh-info {
+        top: 0px !important;
+    }
+</style>
+<div class="col-span-12" id="setting-badge-id-prefix">
+    <form
+        action="{% url 'initial-prefix' %}"
+        method="post"
+        hx-post="{% url 'initial-prefix' %}"
+        hx-swap="none"
+        data-settings-native="true"
+        hx-on-htmx-after-request="setTimeout(reloadMessage, 70);"
+    >
+        {% csrf_token %}
+
+        <div class="flex space-x-2 pb-1">
+            <label> {% trans "Prefix" %}</label>
+            <span class="oh-info" title="{% trans 'Set initial Badge ID' %}"> </span>
+        </div>
+        <p class="text-xs text-gray-500 mt-1 pb-2">
+            {% trans "Prefix added to every auto-generated employee Badge ID (e.g. PEP0001)." %}
+        </p>
+        <div class="prefix flex gap-2">
+            {{ prefix_form.badge_id_prefix }}
+            {% if prefix_form.badge_id_prefix.errors %}
+                <div class="text-danger">
+                    {{ prefix_form.badge_id_prefix.errors|join:", " }}
+                </div>
+            {% endif %}
+            <button class="btn" type="submit">{% trans "Save" %}</button>
+        </div>
+    </form>
+</div>

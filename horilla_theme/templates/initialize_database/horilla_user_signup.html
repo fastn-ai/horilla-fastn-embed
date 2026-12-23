@@ -1,0 +1,60 @@
+{% load i18n static registration_tags %}
+<link rel="stylesheet" href="{% registration_css %}">
+{% include "initialize_database/_card_header.html" with step=1 %}
+<div class="rg rg-wz">
+    <h1 class="rg-wz__title">{% trans "Create Your Admin Account" %}</h1>
+    <p class="rg-wz__lead">{% trans "This account manages Horilla and is the one you sign in with." %}</p>
+    <form hx-post="{% url 'initialize-database-user' %}" hx-target="#ohAuthCard" novalidate id="wzSignup">
+        {% csrf_token %}
+        <div class="rg-scroll" tabindex="0" aria-label="{% trans 'Account details' %}">
+            <div class="rg-grid">
+                {% trans "First name" as l %}{% trans "e.g. Adam" as ph %}
+                {% include "initialize_database/_input.html" with id="firstname" name="firstname" label=l placeholder=ph value=values.firstname error=errors.firstname required=True autocomplete="given-name" %}
+                {% trans "Last name" as l %}{% trans "e.g. Luis" as ph %}
+                {% include "initialize_database/_input.html" with id="lastname" name="lastname" label=l placeholder=ph value=values.lastname error=errors.lastname required=True autocomplete="family-name" %}
+                {% trans "Email" as l %}{% trans "e.g. adam.luis@example.com" as ph %}
+                {% include "initialize_database/_input.html" with id="email" name="email" type="email" label=l placeholder=ph value=values.email error=errors.email required=True autocomplete="email" %}
+                {% trans "Phone" as l %}{% trans "e.g. 9865324512" as ph %}
+                {% include "initialize_database/_input.html" with id="phone" name="phone" type="tel" label=l placeholder=ph value=values.phone error=errors.phone required=True autocomplete="tel" %}
+                {% trans "Badge ID" as l %}{% trans "e.g. PEP001" as ph %}{% trans "Your employee ID in Horilla." as h %}
+                {% include "initialize_database/_input.html" with id="badge_id" name="badge_id" label=l placeholder=ph value=values.badge_id error=errors.badge_id required=True hint=h %}
+                {% trans "Username" as l %}{% trans "e.g. adam.luis" as ph %}
+                {% include "initialize_database/_input.html" with id="username" name="username" label=l placeholder=ph value=values.username error=errors.username required=True autocomplete="username" %}
+                {% trans "Password" as l %}{% trans "Use letters and numbers" as ph %}
+                {% include "initialize_database/_password.html" with id="adminPassword" name="password" label=l placeholder=ph error=errors.password %}
+                {% trans "Confirm password" as l %}{% trans "Repeat the password" as ph %}
+                {% include "initialize_database/_password.html" with id="confirmPassword" name="confirm_password" label=l placeholder=ph error=password_error %}
+            </div>
+        </div>
+        <div class="rg-actions rg-actions--wizard">
+            <div class="rg-actions__lead"><p class="rg-fine">{% registration_applies as step_reg_on %}{% if step_reg_on %}{% trans "Step 1 of 5. You can change these later." %}{% else %}{% trans "Step 1 of 4. You can change these later." %}{% endif %}</p></div>
+            <button type="submit" class="rg-btn rg-btn--primary">{% trans "Create Account" %}</button>
+        </div>
+    </form>
+</div>
+<script>
+(function () {
+    var form = document.getElementById("wzSignup");
+    if (!form) return;
+    form.querySelectorAll(".rg-pw__toggle").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var input = btn.parentNode.querySelector("input");
+            var show = input.type === "password";
+            input.type = show ? "text" : "password";
+            btn.textContent = show ? "{% trans 'Hide' %}" : "{% trans 'Show' %}";
+            btn.setAttribute("aria-pressed", show ? "true" : "false");
+        });
+    });
+    var pw = document.getElementById("adminPassword"), cf = document.getElementById("confirmPassword");
+    function note() {
+        var field = cf.closest(".rg-field"), msg = field.querySelector(".rg-error.js");
+        var bad = cf.value !== "" && pw.value !== cf.value;
+        if (bad && !msg) { msg = document.createElement("p"); msg.className = "rg-error js"; msg.textContent = "{% trans 'Passwords do not match.' %}"; field.appendChild(msg); }
+        if (!bad && msg) msg.remove();
+        cf.setAttribute("aria-invalid", bad ? "true" : "false");
+        return !bad;
+    }
+    pw.addEventListener("input", note); cf.addEventListener("input", note);
+    form.addEventListener("submit", function (e) { if (!note()) { e.preventDefault(); e.stopPropagation(); cf.focus(); } }, true);
+})();
+</script>

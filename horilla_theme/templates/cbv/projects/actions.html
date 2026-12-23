@@ -1,0 +1,78 @@
+{% load i18n %}
+{% load taskfilters %}
+<div class="flex items-center justify-center gap-1" onclick="event.stopPropagation()">
+    {% if perms.project.view_timesheet or request.user|is_project_manager_or_member:instance %}
+    <a
+        class="oh-btn oh-btn--sq-sm"
+        href="{% url 'view-time-sheet' %}?project_id={{ instance.id }}&open_tab=All%20Timesheets"
+        onclick="event.stopPropagation()"
+        title="{% trans 'Timesheets' %}"
+    >
+        <ion-icon name="bar-chart"></ion-icon>
+    </a>
+    {% endif %}
+    {% if perms.project.delete_project or request.user|is_project_manager:instance %}
+        {% if instance.is_active %}
+            <a
+                class="oh-btn oh-btn--light-bkg oh-btn--sq-sm"
+                href="{{instance.get_archive_url}}"
+                onclick="return confirm('Do you want to {{instance.archive_status}} this project?')"
+                title="{% trans 'Archive' %}"
+            >
+                <ion-icon name="archive"></ion-icon>
+            </a>
+        {% else %}
+            <a
+                class="oh-btn oh-btn--light-bkg oh-btn--sq-sm"
+                href="{{instance.get_archive_url}}"
+                onclick="return confirm('Do you want to {{instance.archive_status}} this project?')"
+                title="{% trans 'Un-Archive' %}"
+            >
+                <ion-icon name="archive"></ion-icon>
+            </a>
+        {% endif %}
+    {% endif %}
+    {% if perms.project.change_project or request.user|is_project_manager:instance %}
+        <a
+            class="oh-btn oh-btn--light-bkg oh-btn--sq-sm"
+            data-toggle="oh-modal-toggle"
+            data-target="#genericModal"
+            hx-get="{% url 'update-project' instance.id %}"
+            hx-target="#genericModalBody"
+            onclick="event.stopPropagation()"
+        >
+            <ion-icon
+                name="create-outline"
+                role="img"
+                class="md hydrated"
+                aria-label="{% trans 'create outline' %}"
+            ></ion-icon>
+        </a>
+    {% else %}
+        <button
+            class="oh-btn oh-btn--light-bkg oh-btn--sq-sm"
+            disabled
+        >
+            <ion-icon
+                name="create-outline"
+                role="img"
+                class="md hydrated"
+                aria-label="{% trans 'create outline' %}"
+            ></ion-icon>
+        </button>
+    {% endif %}
+    {% if perms.project.delete_project %}
+        <a
+            class="oh-btn oh-btn--danger oh-btn--sq-sm"
+            href="{% url 'delete-project' instance.id %}?view=list"
+            onclick="event.preventDefault();event.stopPropagation(); confirm(`{% trans 'Do you want to delete this project?'|escapejs %}`)"
+        >
+            <ion-icon
+                name="trash-outline"
+                role="img"
+                class="md hydrated"
+                aria-label="{% trans 'trash outline' %}"
+            ></ion-icon>
+        </a>
+    {% endif %}
+</div>

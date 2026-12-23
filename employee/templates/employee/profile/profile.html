@@ -1,0 +1,86 @@
+{% extends 'index.html' %} {% load i18n %} {% block content %}
+
+<section
+	class="oh-wrapper oh-main__topbar oh-profile-section__topbar"
+	x-data="{searchShow: false}"
+>
+	<div class="oh-main__titlebar oh-main__titlebar--left">
+		<h1 class="oh-main__titlebar-title fw-bold mb-0">
+			{% trans "Edit Profile" %}
+		</h1>
+	</div>
+	<div
+		class="oh-main__titlebar oh-main__titlebar--left d-flex align-items-center"
+	>
+		<ul class="oh-general__tabs oh-profile-section__tab">
+			<li class="oh-general__tab">
+				<a
+					href="#"
+					class="oh-general__tab-link oh-general__tab-link--active"
+					data-action="general-tab"
+					data-target="#personal"
+					>{% trans "Personal Info" %}</a
+				>
+			</li>
+			<li class="oh-general__tab">
+				<a
+					href="#"
+					class="oh-general__tab-link"
+					data-action="general-tab"
+					data-target="#bank"
+					>{% trans "Bank Info" %}</a
+				>
+			</li>
+		</ul>
+	</div>
+</section>
+<div class="oh-wrapper">
+	{% include 'employee/profile/personal_info.html' %}
+    {% include 'employee/profile/bank_info.html' %}
+</div>
+
+<script>
+	$(document).ready(function () {
+		$('#id_profile').change(function (e) {
+
+			const file = this.files[0];
+			const reader = new FileReader();
+
+			reader.addEventListener("load", function () {
+				const imageUrl = reader.result;
+				$(".preview").attr("src", imageUrl);
+			});
+
+			reader.readAsDataURL(file);
+		});
+
+		// Active tab script
+		function activeEmpTab() {
+			var activeTab = localStorage.getItem("activeEmpTab")
+
+			// This page only has the Personal and Bank tabs; "#work" can be left
+			// over in localStorage from the employee form.
+			if (!["#personal", "#bank"].includes(activeTab)) {
+				activeTab = "#personal";
+			}
+
+			// Apply the tab state directly. Clicking the tab link from here
+			// re-enters this function through the click handler below and
+			// reloads the page in a loop.
+			$(".oh-general__tab-link--active").removeClass("oh-general__tab-link--active");
+			$(`[data-target='${activeTab}']`).addClass("oh-general__tab-link--active");
+			$(".oh-general__tab-target").addClass("d-none");
+			$(activeTab).removeClass("d-none");
+		}
+		activeEmpTab()
+		$("[data-action=general-tab]").on("click", function (e) {
+			e.preventDefault();
+			const targetId = $(this).attr('data-target');
+			localStorage.setItem("activeEmpTab", targetId)
+			activeEmpTab()
+		});
+
+	});
+</script>
+
+{% endblock content %}
