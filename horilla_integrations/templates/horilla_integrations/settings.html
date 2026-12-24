@@ -1,0 +1,165 @@
+{% extends 'settings.html' %}
+{% load i18n %}
+{% block settings %}
+    {% if not company %}
+        <div class="border border-[#ebebeb] rounded-md p-4 mb-5 text-sm">
+            {% trans "Pick a company in the company switcher to manage its API keys and webhooks." %}
+        </div>
+    {% else %}
+        {% if new_key %}
+            <div class="border border-green-300 bg-green-50 rounded-md p-4 mb-5 text-sm">
+                <p class="font-semibold mb-2">
+                    {% blocktrans with name=new_key_name %}API key "{{ name }}" created. Copy it now: it won't be shown again.{% endblocktrans %}
+                </p>
+                <code class="block break-all bg-white border rounded p-2 select-all">{{ new_key }}</code>
+            </div>
+        {% endif %}
+        {% if new_secret %}
+            <div class="border border-green-300 bg-green-50 rounded-md p-4 mb-5 text-sm">
+                <p class="font-semibold mb-2">
+                    {% blocktrans with url=new_secret_url %}Webhook added for {{ url }}. Copy its signing secret now: it won't be shown again.{% endblocktrans %}
+                </p>
+                <code class="block break-all bg-white border rounded p-2 select-all">{{ new_secret }}</code>
+            </div>
+        {% endif %}
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h2 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+                {% blocktrans with company=company.company %}API keys for {{ company }}{% endblocktrans %}
+            </h2>
+            <div class="p-4 text-sm">
+                <p class="text-xs text-gray-500 mb-3">
+                    {% trans "Apps use a key to read and update this company's data through the integration API." %}
+                    <a class="text-blue-600 underline" href="/api/v1/docs/" target="_blank" rel="noopener">{% trans "API reference" %}</a>
+                </p>
+                <table class="w-full text-left mb-4">
+                    <thead>
+                        <tr class="text-xs text-gray-500">
+                            <th class="py-1">{% trans "Name" %}</th>
+                            <th>{% trans "Key" %}</th>
+                            <th>{% trans "Scopes" %}</th>
+                            <th>{% trans "Last used" %}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key in api_keys %}
+                            <tr class="border-t">
+                                <td class="py-2">{{ key.name }}</td>
+                                <td><code>{{ key.prefix }}…</code></td>
+                                <td class="text-xs">{{ key.scopes|join:", " }}</td>
+                                <td class="text-xs">{{ key.last_used_at|default:_("Never") }}</td>
+                                <td class="text-right">
+                                    <form method="post" action="{% url 'integration-api-key-revoke' key.pk %}">
+                                        {% csrf_token %}
+                                        <button class="text-red-600 text-xs" type="submit">{% trans "Revoke" %}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="py-2 text-xs text-gray-500">{% trans "No API keys yet." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="post" action="{% url 'integration-api-key-create' %}" class="border-t pt-3">
+                    {% csrf_token %}
+                    <label class="block text-xs mb-1" for="key-name">{% trans "New key name" %}</label>
+                    <input id="key-name" name="name" class="oh-input w-full mb-2" maxlength="100" placeholder="{% trans 'e.g. fastn' %}">
+                    <div class="grid grid-cols-2 gap-1 mb-3 text-xs">
+                        {% for scope, label in scopes %}
+                            <label><input type="checkbox" name="scopes" value="{{ scope }}" checked> {{ label }}</label>
+                        {% endfor %}
+                    </div>
+                    <button class="oh-btn oh-btn--secondary" type="submit">{% trans "Create API key" %}</button>
+                </form>
+            </div>
+        </div>
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h2 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">{% trans "Webhooks" %}</h2>
+            <div class="p-4 text-sm">
+                <p class="text-xs text-gray-500 mb-3">
+                    {% trans "Horilla sends signed events (Standard Webhooks) to these URLs when employees, leave requests or candidates change." %}
+                </p>
+                <table class="w-full text-left mb-4">
+                    <thead>
+                        <tr class="text-xs text-gray-500">
+                            <th class="py-1">{% trans "URL" %}</th>
+                            <th>{% trans "Events" %}</th>
+                            <th>{% trans "Status" %}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for endpoint in endpoints %}
+                            <tr class="border-t">
+                                <td class="py-2 break-all">{{ endpoint.url }}</td>
+                                <td class="text-xs">{{ endpoint.event_types|join:", "|default:_("All events") }}</td>
+                                <td class="text-xs">
+                                    {% if endpoint.disabled_at %}
+                                        <span class="text-red-600">{% trans "Disabled" %}</span> {{ endpoint.disabled_reason }}
+                                    {% else %}
+                                        {% trans "Active" %}
+                                    {% endif %}
+                                </td>
+                                <td class="text-right whitespace-nowrap">
+                                    <form method="post" action="{% url 'integration-webhook-test' endpoint.pk %}" class="inline">
+                                        {% csrf_token %}
+                                        <button class="text-blue-600 text-xs mr-2" type="submit">{% trans "Send test" %}</button>
+                                    </form>
+                                    <form method="post" action="{% url 'integration-webhook-delete' endpoint.pk %}" class="inline">
+                                        {% csrf_token %}
+                                        <button class="text-red-600 text-xs" type="submit">{% trans "Remove" %}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="py-2 text-xs text-gray-500">{% trans "No webhooks yet." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="post" action="{% url 'integration-webhook-create' %}" class="border-t pt-3">
+                    {% csrf_token %}
+                    <label class="block text-xs mb-1" for="webhook-url">{% trans "Endpoint URL" %}</label>
+                    <input id="webhook-url" name="url" type="url" required class="oh-input w-full mb-2" placeholder="https://">
+                    <label class="block text-xs mb-1" for="webhook-description">{% trans "Description" %}</label>
+                    <input id="webhook-description" name="description" class="oh-input w-full mb-2" maxlength="200">
+                    <p class="text-xs mb-1">{% trans "Events (none ticked means all)" %}</p>
+                    <div class="grid grid-cols-2 gap-1 mb-3 text-xs">
+                        {% for event_type in event_types %}
+                            <label><input type="checkbox" name="event_types" value="{{ event_type }}"> {{ event_type }}</label>
+                        {% endfor %}
+                    </div>
+                    <button class="oh-btn oh-btn--secondary" type="submit">{% trans "Add webhook" %}</button>
+                </form>
+            </div>
+        </div>
+        <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+            <h2 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">{% trans "Recent deliveries" %}</h2>
+            <div class="p-4 text-sm">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-xs text-gray-500">
+                            <th class="py-1">{% trans "Event" %}</th>
+                            <th>{% trans "URL" %}</th>
+                            <th>{% trans "Status" %}</th>
+                            <th>{% trans "Attempts" %}</th>
+                            <th>{% trans "When" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in deliveries %}
+                            <tr class="border-t text-xs">
+                                <td class="py-2">{{ item.event.event_type }}</td>
+                                <td class="break-all">{{ item.endpoint.url }}</td>
+                                <td>{{ item.get_status_display }}{% if item.last_error %} ({{ item.last_error }}){% endif %}</td>
+                                <td>{{ item.attempts }}</td>
+                                <td>{{ item.created_at }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="py-2 text-xs text-gray-500">{% trans "Nothing sent yet." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock settings %}

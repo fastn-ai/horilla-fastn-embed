@@ -112,6 +112,7 @@ OFFICIAL_APPS = frozenset(
         "project",
         "whatsapp",
         "horilla_ldap",
+        "horilla_integrations",
         "horilla_backup",
         "horilla_meet",
         "report",

@@ -7,7 +7,7 @@ Sections registered:
   - General       : general settings, permissions, tags, mail
   - Base          : department, job position, job role, company
   - Appearance : color theme (only when horilla_theme is installed)
-  - Integrations  : gdrive, linkedin, ldap, google meet, whatsapp
+  - Integrations  : gdrive, linkedin, ldap, api keys & webhooks, google meet, whatsapp
 """
 
 from django.apps import apps
@@ -158,6 +158,10 @@ def ldap_accessibility(request, submenu, user_perms, *args, **kwargs):
         request.user.has_perm(p)
         for p in ["horilla_ldap.add_ldapsettings", "horilla_ldap.update_ldapsettings"]
     )
+
+
+def integration_api_accessibility(request, submenu, user_perms, *args, **kwargs):
+    return apps.is_installed("horilla_integrations") and request.user.is_superuser
 
 
 def microsoft_sso_accessibility(request, submenu, user_perms, *args, **kwargs):
@@ -704,6 +708,19 @@ class IntegrationsSettings:
                 {
                     "text": _("Base DN"),
                     "description": _("LDAP base distinguished name for user search"),
+                },
+            ],
+        },
+        {
+            "label": _("API Keys & Webhooks"),
+            "url": reverse_lazy("integration-settings"),
+            "accessibility": integration_api_accessibility,
+            "search_entries": [
+                {
+                    "text": _("API Keys & Webhooks"),
+                    "description": _(
+                        "Create API keys and webhooks so other apps can read and react to HR data"
+                    ),
                 },
             ],
         },
