@@ -99,6 +99,7 @@ INSTALLED_APPS = [
     "report",
     "whatsapp",
     "horilla_ldap",
+    "horilla_integrations",
     "additional_info",
     "horilla_sso",
     "horilla_dbtemplate",
