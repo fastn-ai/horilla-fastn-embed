@@ -1,0 +1,63 @@
+{% extends 'settings.html' %}
+{% load i18n %}
+{% block settings %}
+    <div class="border border-[#ebebeb] rounded-md overflow-hidden mb-5">
+        <h2 class="text-sm font-semibold bg-[#f3f3f3] px-4 py-3 text-[#333]">
+            {% trans "Integrations" %}
+        </h2>
+        <div class="p-4">
+            {% if fastn_enabled %}
+                <p class="text-xs text-gray-500 mb-4">
+                    {% trans "Connect your company's apps. When you onboard or offboard an employee, Horilla tells the apps you connect here." %}
+                </p>
+                <p id="fastn-hub-error" class="text-xs text-red-600 mb-4" hidden></p>
+                <iframe id="fastn-hub"
+                        title="{% trans 'Integrations' %}"
+                        style="width:100%;border:0;min-height:600px"></iframe>
+                <script>
+                (async () => {
+                  const frame = document.getElementById('fastn-hub');
+                  const errorBox = document.getElementById('fastn-hub-error');
+                  async function getToken() {
+                    const r = await fetch("{% url 'fastn-token' %}", {
+                      method: 'POST', credentials: 'same-origin',
+                      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                    });
+                    const d = await r.json();
+                    if (!r.ok) throw new Error(d.error || '{% trans "Could not open integrations." %}');
+                    return d;
+                  }
+                  let session;
+                  try {
+                    session = await getToken();
+                  } catch (e) {
+                    errorBox.textContent = e.message;
+                    errorBox.hidden = false;
+                    frame.hidden = true;
+                    return;
+                  }
+                  const qs = new URLSearchParams({ token: session.token, 'parent-origin': location.origin, 'auto-height': '1' });
+                  {% if fastn_config_id %}qs.set('config', '{{ fastn_config_id|escapejs }}');{% endif %}
+                  frame.src = `${session.baseUrl}/v1/embed/iframe?${qs}`;
+                  const frameOrigin = new URL(session.baseUrl).origin;
+                  window.addEventListener('message', async (e) => {
+                    if (e.origin !== frameOrigin || e.source !== frame.contentWindow) return;
+                    const { type, payload } = e.data || {};
+                    if (type === 'fastn:resize' && payload && payload.height > 0) {
+                      frame.style.height = Math.ceil(payload.height) + 'px';
+                    }
+                    if (type === 'fastn:session-expired') {
+                      const fresh = await getToken();
+                      frame.contentWindow.postMessage({ type: 'fastn:token-refresh', payload: { token: fresh.token } }, frameOrigin);
+                    }
+                  });
+                })();
+                </script>
+            {% else %}
+                <p class="text-sm text-gray-600">
+                    {% trans "Integrations are off. To turn them on, set FASTN_API_KEY and FASTN_WEBHOOK_URL in the server's environment and restart Horilla. See docs/fastn-integration.md." %}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock settings %}

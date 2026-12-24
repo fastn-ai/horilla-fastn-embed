@@ -7,7 +7,7 @@ Sections registered:
   - General       : general settings, permissions, tags, mail
   - Base          : department, job position, job role, company
   - Appearance : color theme (only when horilla_theme is installed)
-  - Integrations  : gdrive, linkedin, ldap, api keys & webhooks, google meet, whatsapp
+  - Integrations  : gdrive, linkedin, ldap, api keys & webhooks, fastn, google meet, whatsapp
 """
 
 from django.apps import apps
@@ -162,6 +162,10 @@ def ldap_accessibility(request, submenu, user_perms, *args, **kwargs):
 
 def integration_api_accessibility(request, submenu, user_perms, *args, **kwargs):
     return apps.is_installed("horilla_integrations") and request.user.is_superuser
+
+
+def fastn_integrations_accessibility(request, submenu, user_perms, *args, **kwargs):
+    return apps.is_installed("horilla_fastn") and request.user.is_superuser
 
 
 def microsoft_sso_accessibility(request, submenu, user_perms, *args, **kwargs):
@@ -720,6 +724,19 @@ class IntegrationsSettings:
                     "text": _("API Keys & Webhooks"),
                     "description": _(
                         "Create API keys and webhooks so other apps can read and react to HR data"
+                    ),
+                },
+            ],
+        },
+        {
+            "label": _("Integrations (fastn)"),
+            "url": reverse_lazy("fastn-integrations"),
+            "accessibility": fastn_integrations_accessibility,
+            "search_entries": [
+                {
+                    "text": _("Integrations (fastn)"),
+                    "description": _(
+                        "Connect your apps, e.g. Jira or Slack, to onboarding and offboarding"
                     ),
                 },
             ],

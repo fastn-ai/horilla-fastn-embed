@@ -100,6 +100,7 @@ INSTALLED_APPS = [
     "whatsapp",
     "horilla_ldap",
     "horilla_integrations",
+    "horilla_fastn",
     "additional_info",
     "horilla_sso",
     "horilla_dbtemplate",
@@ -641,6 +642,19 @@ APPS = [
     "horilla_documents",
     "horilla_automations",
 ]
+
+# ========================================
+# FASTN INTEGRATIONS (optional; off while FASTN_API_KEY is empty)
+# ========================================
+FASTN_API_KEY = env("FASTN_API_KEY", default="")
+FASTN_BASE_URL = env("FASTN_BASE_URL", default="")
+FASTN_WEBHOOK_URL = env("FASTN_WEBHOOK_URL", default="")
+FASTN_IFRAME_CONFIG_ID = env("FASTN_IFRAME_CONFIG_ID", default="")
+# The Horilla connector in the fastn workspace, and the address fastn uses to
+# reach this Horilla. Each company's connection to it is made automatically.
+FASTN_CONNECTOR_ID = env("FASTN_CONNECTOR_ID", default="")
+FASTN_AUTH_METHOD_ID = env("FASTN_AUTH_METHOD_ID", default="")
+FASTN_HORILLA_URL = env("FASTN_HORILLA_URL", default="")
 
 # ========================================
 # LDAP CONFIGURATION (Default)
